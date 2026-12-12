@@ -1,17 +1,20 @@
 # Daybreak
 
-A small website for people who are homesick through the winter, styled like a web browser where each page is its own tab.
+A window back home to Hawaiʻi for people getting through their first mainland winters.
 
-Pages:
+The site looks like you're inside an island house, looking out through a koa window frame with louvered jalousie
+windows and curtains that move in the breeze. Scrolling moves from makai to mauka, from the ocean to the mountains.
 
-- **Daylight Tracker**: shows today's sunrise, sunset, and total daylight for a city, and whether days are getting longer or shorter.
-- **Brighter Days**: counts down to the solstice and to the day daylight reaches a goal number of hours.
-- **Go Outside**: suggests a time for a walk in natural light that fits around your busy hours.
-- **Time Zone Buddy**: compares your time with family and friends so you know when to call.
-- **Bring Home With You**: ideas for familiar foods, music, and routines, plus a personal list.
-- **Winter Community**: search links for winter activities and for communities from where you grew up.
-- **Support & Crisis**: when to talk to a doctor or counselor, and crisis lines such as 988.
+- **Makai, the live window:** shows the real time in your hometown (Honolulu, Hilo, Kahului, Līhuʻe and others), with live
+  weather, trade or Kona winds, and the sunrise or sunset time. The sky changes with Hawaiʻi time: dawn, day, golden hour, dusk and night.
+- **Mail from home:** pin notes to a board, such as the first thing you eat when you land or a place you miss.
+- **The lānai:** sit for a quiet minute while a shower passes and clears. The porch light is on and there are slippers by the door. A time zone tool shows when to call home.
+- **In town, the kitchen:** the rice cooker is on keep warm. There are recipe cards for spam musubi, chicken long rice, butter mochi and
+  mac salad, a recipe box for your own family recipes, and tips for finding ingredients on the mainland.
+- **Mauka:** the clouds clear as you do small things like writing a note, sitting on the lānai, cooking or calling home. When the sky is clear, a rainbow appears.
+  This section also has winter tools for where you live now: a daylight tracker, a solstice countdown, the best time for a walk in daylight, and a community finder.
+- **Kōkua:** when to talk to a doctor or counselor, plus crisis lines such as 988.
 
 Open `index.html` in a browser. The site needs no build step or server.
-Sun times are calculated in the browser. City search uses the Open-Meteo geocoding API, and a list of built-in cities works offline.
-Your settings are saved in your browser's `localStorage`.
+Live weather comes from the Open-Meteo API, which needs no key. Sun times are calculated in the browser.
+Notes, recipes and settings are saved in your browser's `localStorage`, so only you can see them.

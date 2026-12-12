@@ -1,17 +1,19 @@
 # Daybreak
 
-A small website for people who are homesick through the winter, styled like a web browser where each page is its own tab.
+A simple website for people from Hawaiʻi getting through a mainland winter: tools to follow the light where you live,
+stay close to family back home, and find community nearby.
 
 Pages:
 
-- **Daylight Tracker**: shows today's sunrise, sunset, and total daylight for a city, and whether days are getting longer or shorter.
-- **Brighter Days**: counts down to the solstice and to the day daylight reaches a goal number of hours.
-- **Go Outside**: suggests a time for a walk in natural light that fits around your busy hours.
-- **Time Zone Buddy**: compares your time with family and friends so you know when to call.
-- **Bring Home With You**: ideas for familiar foods, music, and routines, plus a personal list.
-- **Winter Community**: search links for winter activities and for communities from where you grew up.
-- **Support & Crisis**: when to talk to a doctor or counselor, and crisis lines such as 988.
+- **Home**: the current time and live weather in your hometown, and private notes about the things you miss.
+- **Daylight**: today's sunrise, sunset and total daylight where you live, and whether days are getting longer.
+- **Brighter days**: a countdown to the solstice and to the day daylight reaches a goal number of hours.
+- **Go outside**: the best time for a walk in daylight, fitted around your busy hours.
+- **Call home**: compare your time with family so you know when to call.
+- **Food & home**: local-style recipes, your own family recipes, and other ways to bring home with you.
+- **Community**: search links for winter activities nearby and for people from home who live near you.
+- **Support**: when to talk to a doctor or counselor, plus crisis lines such as 988.
 
 Open `index.html` in a browser. The site needs no build step or server.
-Sun times are calculated in the browser. City search uses the Open-Meteo geocoding API, and a list of built-in cities works offline.
-Your settings are saved in your browser's `localStorage`.
+Live weather and city search use the free Open-Meteo APIs. Sun times are calculated in the browser.
+Notes, recipes and settings are saved in your browser's `localStorage`, so only you can see them.

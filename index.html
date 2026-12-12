@@ -3,75 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Daybreak</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      color: #2b2b2b;
-      background: linear-gradient(180deg, #fff4e6 0%, #ffe0c2 100%);
-    }
-    header {
-      padding: 1.25rem 2rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    header .logo { font-weight: 700; font-size: 1.25rem; }
-    nav a {
-      margin-left: 1.5rem;
-      color: inherit;
-      text-decoration: none;
-    }
-    nav a:hover { text-decoration: underline; }
-    main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 2rem;
-    }
-    h1 { font-size: clamp(2.5rem, 6vw, 4rem); margin-bottom: 1rem; }
-    p.lead { font-size: 1.2rem; max-width: 36rem; line-height: 1.6; color: #555; }
-    footer {
-      padding: 1.5rem 2rem;
-      text-align: center;
-      font-size: 0.9rem;
-      color: #666;
-      border-top: 1px solid rgba(0, 0, 0, 0.08);
-    }
-    #random-name { font-weight: 600; color: #2b2b2b; }
-  </style>
+  <title>Daybreak — light and company when you're far from home</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header>
-    <div class="logo">Daybreak</div>
-    <nav>
-      <a href="#">Home</a>
-      <a href="#">About</a>
-      <a href="#">Contact</a>
-    </nav>
-  </header>
+  <div class="window" role="application" aria-label="Daybreak browser">
+    <!-- Tab strip -->
+    <div class="titlebar">
+      <div class="lights" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Open pages"></div>
+      <button class="new-tab" id="new-tab" title="New tab" aria-label="Open new tab">+</button>
+    </div>
 
-  <main>
-    <h1>Welcome to Daybreak</h1>
-    <p class="lead">A simple place to start your day.</p>
-  </main>
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <button class="nav-btn" id="back" title="Back" aria-label="Back">&#8592;</button>
+      <button class="nav-btn" id="forward" title="Forward" aria-label="Forward">&#8594;</button>
+      <button class="nav-btn" id="reload" title="Reload" aria-label="Reload">&#8635;</button>
+      <form class="address" id="address-form" role="search">
+        <span class="lock" aria-hidden="true">&#9728;</span>
+        <input id="address" type="text" spellcheck="false" autocomplete="off" aria-label="Address">
+      </form>
+    </div>
 
-  <footer>
-    Made by <span id="random-name"></span>
-  </footer>
+    <!-- Bookmarks -->
+    <nav class="bookmarks" id="bookmarks" aria-label="Bookmarks"></nav>
 
-  <script>
-    const firstNames = ["Ava", "Liam", "Maya", "Noah", "Zara", "Elijah", "Iris", "Kai", "Luna", "Theo", "Nora", "Felix", "Hazel", "Jasper", "Ruby", "Omar"];
-    const lastNames = ["Rivera", "Chen", "Patel", "Okafor", "Nakamura", "Silva", "Novak", "Larsen", "Haddad", "Moreau", "Kim", "Brennan", "Duarte", "Ivanova"];
-    const pick = (list) => list[Math.floor(Math.random() * list.length)];
-    document.getElementById("random-name").textContent = `${pick(firstNames)} ${pick(lastNames)}`;
-  </script>
+    <!-- Page content -->
+    <main class="viewport" id="viewport" tabindex="-1"></main>
+
+    <!-- Status bar -->
+    <footer class="statusbar">
+      <span id="status">Ready</span>
+      <span>Made with warmth by <span id="random-name"></span></span>
+    </footer>
+  </div>
+
+  <script src="js/sun.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

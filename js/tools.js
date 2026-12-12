@@ -391,9 +391,9 @@
         <ul class="ticks">
           ${morning}
           <li>👟 Leave shoes, coat and gloves by the door the night before.</li>
-          <li>📞 Pair it with a call home — check <a href="#lanai">Time Zone Buddy</a> to see who's awake.</li>
+          <li>📞 Pair it with a call home — check <a href="#/call">Call home</a> to see who's awake.</li>
           <li>👯 Invite someone new. A walk is one of the easiest low-pressure ways to make a friend.</li>
-          <li>🎧 Save a playlist from home for walks (ideas on <a href="#kitchen">Bring Home With You</a>).</li>
+          <li>🎧 Save a playlist from home for walks (ideas on <a href="#/food">Food &amp; home</a>).</li>
         </ul>`;
 
       const form = $("[data-role=busy]", out);
@@ -412,7 +412,7 @@
     if (!zones.includes(myTz())) zones = [myTz(), ...zones];
     const zoneOpts = (sel) => zones.map((z) => `<option value="${esc(z)}" ${z === sel ? "selected" : ""}>${esc(z.replace(/_/g, " "))}</option>`).join("");
 
-    el.innerHTML = `<div class="page"><p class="lead">Add the people you miss. Green hours are good for both of you (9 AM – 9 PM); yellow is a stretch (8 AM – 10 PM).</p>
+    el.innerHTML = `<div class="page"><p class="eyebrow">Time zone buddy</p><h1>When can you call home?</h1><p class="lead">Add the people you miss. Green hours are good for both of you (9 AM – 9 PM); yellow is a stretch (8 AM – 10 PM).</p>
       <div data-role="out"></div></div>`;
     let timer;
     const draw = () => {
@@ -477,7 +477,7 @@
         <h2>Calling tips</h2>
         <ul class="ticks">
           <li>Set a standing call — same day, same time each week — so neither of you has to plan it.</li>
-          <li>Cook the same recipe at the same time over video. (Find one on <a href="#kitchen">Bring Home With You</a>.)</li>
+          <li>Cook the same recipe at the same time over video. (Find one on <a href="#/food">Food &amp; home</a>.)</li>
           <li>Big time gap? Leave voice memos. Hearing a voice beats reading a text.</li>
         </ul>`;
 

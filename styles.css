@@ -484,6 +484,25 @@ button.link:hover { color: var(--melon); }
 .viewer-nav.next { right: -23px; }
 .viewer-nav[hidden] { display: none; }
 
+/* ---------- Community finder ---------- */
+.finder-form { display: flex; align-items: flex-end; gap: 18px; background: var(--lavender-soft); border: none; padding: 22px 26px; }
+.finder-form .connect-icon { margin: 0 0 2px; }
+.finder-form .field { flex: 1; margin-top: 0; }
+.finder-form input { background: #fff; }
+.finder-grid { margin-top: 8px; gap: 26px 20px; }
+.finder-grid + p { margin-top: 18px; }
+.finder-card { position: relative; border: none; padding-top: 28px; }
+.finder-card:nth-child(4n+1) { background: var(--peach); }
+.finder-card:nth-child(4n+2) { background: var(--lavender-soft); }
+.finder-card:nth-child(4n+3) { background: var(--melon-soft); }
+.finder-card:nth-child(4n+4) { background: var(--mustard-soft); }
+.finder-card:nth-child(even) .card-sticker { color: var(--lavender-dark); transform: rotate(-10deg); }
+.finder-card h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 0; font-size: 1.3rem; margin-bottom: 8px; }
+.finder-card .script-label { color: var(--melon-dark); }
+.finder-card ul.clean li { border-bottom-color: rgba(36, 34, 28, 0.1); flex-wrap: wrap; }
+.finder-card a { font-weight: 700; }
+.finder-card .muted { color: #5a574c; }
+
 /* ---------- Support ---------- */
 .hotline { display: flex; flex-direction: column; gap: 4px; }
 .hotline .num { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; color: var(--melon); }
@@ -861,6 +880,9 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 4px rgba(184, 62, 75, 0.18
   .right .page-no { right: 22px; }
   .book-tabs { padding: 10px 12px 0; }
   .connect-fields { grid-template-columns: minmax(0, 1fr); }
+  .finder-form { flex-wrap: wrap; padding: 20px; }
+  .finder-form .connect-icon { display: none; }
+  .finder-form .field { flex-basis: 100%; }
   .connect-fields .field + .field { margin-top: 12px; }
   .photo-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; }
   .viewer-nav.prev { left: 6px; }

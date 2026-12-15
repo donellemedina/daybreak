@@ -1,32 +1,25 @@
-/* Daybreak — pages, navigation and the Hawaiʻi-specific content. */
+/* Daybreak — pages, navigation and site content. */
 (function () {
   "use strict";
   const D = window.Daybreak;
   const { $, esc, store, search, fmtTime } = D;
-  const HST = "Pacific/Honolulu";
   const MIN = 60000;
 
   // ---------------------------------------------------------------- hometown + weather
-  const TOWNS = [
-    ["Honolulu", "Oʻahu", 21.307, -157.858], ["Kāneʻohe", "Oʻahu", 21.402, -157.799], ["Waiʻanae", "Oʻahu", 21.437, -158.184],
-    ["Hilo", "Hawaiʻi Island", 19.707, -155.09], ["Kailua-Kona", "Hawaiʻi Island", 19.64, -155.997],
-    ["Kahului", "Maui", 20.889, -156.474], ["Lahaina", "Maui", 20.878, -156.683], ["Līhuʻe", "Kauaʻi", 21.978, -159.371],
-    ["Kaunakakai", "Molokaʻi", 21.09, -157.022], ["Lānaʻi City", "Lānaʻi", 20.828, -156.92],
-  ].map(([name, island, lat, lon]) => ({ name, island, lat, lon }));
-  const getTown = () => TOWNS.find((t) => t.name === store.get("hometown", "Honolulu")) || TOWNS[0];
+  const HOMES = D.CITIES.slice().sort((a, b) => a.name.localeCompare(b.name));
+  const getHome = () => HOMES.find((c) => c.name === store.get("homeCity", null)) || null;
 
   const weatherCache = {};
-  async function getWeather(town) {
-    const hit = weatherCache[town.name];
+  async function getWeather(city) {
+    const hit = weatherCache[city.name];
     if (hit && Date.now() - hit.at < 10 * MIN) return hit.data;
-    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + town.lat + "&longitude=" + town.lon +
-      "&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m" +
-      "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=" + encodeURIComponent(HST);
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + city.lat + "&longitude=" + city.lon +
+      "&current=temperature_2m,weather_code&timezone=" + encodeURIComponent(city.tz);
     try {
       const r = await fetch(url);
       if (!r.ok) throw new Error(r.status);
       const data = (await r.json()).current || null;
-      weatherCache[town.name] = { at: Date.now(), data };
+      weatherCache[city.name] = { at: Date.now(), data };
       return data;
     } catch {
       return null;
@@ -36,14 +29,15 @@
     if (code === 0) return "clear skies";
     if (code <= 2) return "a few clouds";
     if (code === 3) return "mostly cloudy";
-    if (code === 45 || code === 48) return "vog or haze";
+    if (code === 45 || code === 48) return "fog";
     if (code >= 51 && code <= 57) return "light drizzle";
+    if (code >= 71 && code <= 77) return "snow";
+    if (code === 85 || code === 86) return "snow showers";
     if (code >= 80 && code <= 82) return "passing showers";
     if (code >= 61 && code <= 67) return "rain";
     if (code >= 95) return "thunderstorms";
-    return "island weather";
+    return "mixed weather";
   };
-  const compass = (deg) => ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(deg / 45) % 8];
 
   // ---------------------------------------------------------------- pages
   let cleanup = () => {};
@@ -52,10 +46,10 @@
     el.innerHTML = `
       <section class="hero">
         <div class="hero-text">
-          <p class="eyebrow">Aloha from far away</p>
+          <p class="eyebrow">For anyone missing home</p>
           <h1>Far from home this winter?</h1>
-          <p class="lead">Daybreak is for people from Hawaiʻi living somewhere colder and darker. A few simple tools to help you
-            follow the light where you are, stay close to the people back home, and find new people who feel like family.</p>
+          <p class="lead">Moving somewhere new is hard, and short, dark winter days can make it harder. Daybreak has a few simple
+            tools to help you follow the light where you are, stay close to the people back home, and find new people who feel like family.</p>
           <div class="hero-actions">
             <a class="btn" href="#/daylight">Check today's daylight</a>
             <a class="btn ghost" href="#/call">See when to call home</a>
@@ -64,8 +58,8 @@
         <div class="card now-card" id="home-now">
           <div class="now-top">
             <span class="eyebrow">Right now at home</span>
-            <select id="home-town" aria-label="Your hometown">${TOWNS.map((t) =>
-              `<option ${t.name === getTown().name ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
+            <select id="home-town" aria-label="Your hometown"><option value="">Choose a city…</option>${HOMES.map((c) =>
+              `<option value="${esc(c.name)}" ${getHome() && c.name === getHome().name ? "selected" : ""}>${esc(c.name)}, ${esc(c.country)}</option>`).join("")}</select>
           </div>
           <p class="now-time" id="home-time">—</p>
           <p class="now-line" id="home-line">Loading…</p>
@@ -90,7 +84,7 @@
             Notes stay in this browser only.</p>
           <form class="card" id="note-form">
             <label class="field">Your note
-              <textarea name="text" rows="4" maxlength="280" required placeholder="Musubi and a Diet Coke from the 7-Eleven by the airport."></textarea>
+              <textarea name="text" rows="4" maxlength="280" required placeholder="The bakery on the corner that opened at 6 a.m."></textarea>
             </label>
             <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn">Save note</button></div>
           </form>
@@ -99,32 +93,38 @@
       </section>`;
 
     const paint = async () => {
-      const town = getTown();
+      const home = getHome();
       const now = Date.now();
-      const date = Sun.localDate(HST);
-      const s = Sun.sunTimes(date.y, date.m, date.d, town.lat, town.lon);
-      const time = fmtTime(now, HST);
-      $("#home-time").textContent = time;
-      $("#home-line").textContent = `in ${town.name}, ${town.island}`;
       const hereTz = D.myTz();
-      const diffH = (D.tzOffset(now, hereTz) - D.tzOffset(now, HST)) / 3600000;
-      $("#home-here").textContent = hereTz === HST
-        ? "You're on Hawaiʻi time too."
+      if (!home) {
+        $("#home-time").textContent = "Where's home?";
+        $("#home-line").textContent = "Pick the city you're from to see the time and weather there.";
+        $("#home-sub").textContent = "";
+        $("#home-here").textContent = `Where you are, it's ${fmtTime(now, hereTz)}.`;
+        return;
+      }
+      const tz = home.tz;
+      const date = Sun.localDate(tz);
+      const s = Sun.sunTimes(date.y, date.m, date.d, home.lat, home.lon);
+      $("#home-time").textContent = fmtTime(now, tz);
+      $("#home-line").textContent = `in ${home.name}, ${home.country}`;
+      const diffH = (D.tzOffset(now, hereTz) - D.tzOffset(now, tz)) / 3600000;
+      $("#home-here").textContent = diffH === 0
+        ? `You're in the same time zone as home.`
         : `Where you are, it's ${fmtTime(now, hereTz)}. Home is ${Math.abs(diffH)} hour${Math.abs(diffH) === 1 ? "" : "s"} ${diffH > 0 ? "behind" : "ahead of"} you.`;
-      const sunBit = now < s.sunrise ? `sunrise at ${fmtTime(s.sunrise, HST)}` : now < s.sunset ? `sunset at ${fmtTime(s.sunset, HST)}` : `the sun set at ${fmtTime(s.sunset, HST)}`;
-      const w = await getWeather(town);
-      if (!el.isConnected) return;
+      let sunBit = "";
+      if (s.sunrise) sunBit = now < s.sunrise ? `sunrise at ${fmtTime(s.sunrise, tz)}` : now < s.sunset ? `sunset at ${fmtTime(s.sunset, tz)}` : `the sun set at ${fmtTime(s.sunset, tz)}`;
+      const cap = (t) => t.replace(/^./, (c) => c.toUpperCase());
+      $("#home-sub").textContent = sunBit ? cap(sunBit) + "." : "";
+      const w = await getWeather(home);
+      if (!el.isConnected || getHome() !== home) return;
       if (w) {
-        $("#home-line").textContent = `in ${town.name}, ${town.island} · ${Math.round(w.temperature_2m)}°F`;
-        const dir = w.wind_direction_10m;
-        const wind = w.wind_speed_10m < 4 ? "hardly any wind"
-          : `${dir >= 20 && dir <= 110 ? "trade winds" : dir >= 150 && dir <= 260 ? "Kona winds" : "wind"} from the ${compass(dir)} at ${Math.round(w.wind_speed_10m)} mph`;
-        $("#home-sub").textContent = `${skyWords(w.weather_code)}, ${wind}, ${sunBit}.`.replace(/^./, (c) => c.toUpperCase());
-      } else {
-        $("#home-sub").textContent = `${sunBit.replace(/^./, (c) => c.toUpperCase())}. (Live weather isn't available right now.)`;
+        const c = Math.round(w.temperature_2m), f = Math.round(w.temperature_2m * 9 / 5 + 32);
+        $("#home-line").textContent = `in ${home.name}, ${home.country} · ${f}°F / ${c}°C`;
+        $("#home-sub").textContent = cap([skyWords(w.weather_code), sunBit].filter(Boolean).join(", ")) + ".";
       }
     };
-    $("#home-town").onchange = (e) => { store.set("hometown", e.target.value); paint(); };
+    $("#home-town").onchange = (e) => { store.set("homeCity", e.target.value || null); paint(); };
     paint();
     const timer = setInterval(paint, 30000);
     cleanup = () => clearInterval(timer);
@@ -153,113 +153,73 @@
     drawNotes();
   }
 
-  const RECIPES = [
-    {
-      id: "musubi", title: "Spam musubi", meta: "Makes 8 · 30 minutes",
-      ingredients: ["1 can (12 oz) Spam", "3 cups cooked short-grain rice, kept warm", "4 sheets nori, cut in half the long way",
-        "¼ cup shoyu", "¼ cup sugar", "1 Tbsp mirin (optional)", "Furikake (optional)"],
-      steps: ["Slice the Spam into 8 slices. Pan-fry over medium heat until browned, 2–3 minutes a side.",
-        "Mix the shoyu, sugar and mirin. Pour into the pan and turn the slices until the sauce thickens into a glaze, 1–2 minutes.",
-        "Lay a half sheet of nori shiny side down. Set the musubi mold in the middle and pack in about ¾ inch of rice. Sprinkle furikake if you like.",
-        "Top with a slice of Spam, press down firmly, then lift the mold off.",
-        "Wrap the nori around and seal the end with a dab of water. Best eaten the same day, at room temperature."],
-      note: "No musubi mold? Wash out the Spam can, carefully take off the bottom, and use that.",
-    },
-    {
-      id: "long-rice", title: "Chicken long rice", meta: "Serves 4–6 · 1 hour",
-      ingredients: ["2 lb boneless, skinless chicken thighs", "6 cups chicken broth", "2-inch piece ginger, sliced",
-        "2 cloves garlic, smashed", "1 small onion, sliced (optional)", "6 oz long rice (bean thread noodles)",
-        "4 green onions, cut in 1-inch pieces", "Salt or shoyu to taste"],
-      steps: ["Soak the long rice in warm water for 30 minutes. Drain and cut into 3–4 inch lengths.",
-        "Simmer the chicken, ginger, garlic and onion in the broth for 30–35 minutes, until tender.",
-        "Take out the chicken and shred it. Fish out the ginger.",
-        "Add the noodles to the broth and simmer about 10 minutes, until they turn clear.",
-        "Stir the chicken back in with the green onions. Season with salt or a splash of shoyu."],
-      note: "It's even better the next day.",
-    },
-    {
-      id: "butter-mochi", title: "Butter mochi", meta: "9×13 pan · about 24 pieces · 1½ hours",
-      ingredients: ["1 lb box mochiko (sweet rice flour)", "2 cups sugar", "1 tsp baking powder", "½ cup (1 stick) butter, melted",
-        "4 eggs", "1 can (13.5 oz) coconut milk", "1 can (12 oz) evaporated milk", "1 tsp vanilla"],
-      steps: ["Heat the oven to 350°F and grease a 9×13 pan.",
-        "Whisk the mochiko, sugar and baking powder together in a big bowl.",
-        "In another bowl, whisk the butter, eggs, coconut milk, evaporated milk and vanilla.",
-        "Stir the wet into the dry until smooth. Pour into the pan.",
-        "Bake about 1 hour, until golden brown on top and pulling away from the sides.",
-        "Let it cool completely before cutting. A plastic knife cuts cleanest."],
-      note: "The chewy edges are the best part.",
-    },
-    {
-      id: "mac-salad", title: "Mac salad", meta: "Serves 8 · plus chilling time",
-      ingredients: ["1 lb elbow macaroni", "1 Tbsp apple cider vinegar", "1 carrot, finely grated", "2 Tbsp grated onion (optional)",
-        "2 cups mayonnaise, divided", "½–1 cup whole milk", "1 tsp sugar (optional)", "Salt and pepper"],
-      steps: ["Cook the macaroni a couple of minutes past the package time. You want it soft, not al dente.",
-        "Drain, and while it's still hot toss it with the vinegar, carrot and onion. Let it cool about 10 minutes.",
-        "Mix 1 cup of the mayo with ½ cup milk and the sugar, then stir it into the macaroni.",
-        "Chill for a few hours or overnight. It soaks up the dressing.",
-        "Before serving, stir in the rest of the mayo with a splash of milk until creamy. Season well."],
-      note: "Two scoops rice, one scoop mac.",
-    },
-  ];
-
   function renderFood(el) {
     const mine = store.get("recipes", []);
-    let current = "musubi";
+    let current = 0;
     el.innerHTML = `
       <p class="eyebrow">Food &amp; home</p>
       <h1>Bring home with you</h1>
-      <p class="lead">Food, music and small routines from home can make a new place feel less foreign. Start with a recipe.</p>
-      <h2>Recipes</h2>
-      <div class="pills" id="recipe-tabs" role="tablist" aria-label="Recipes"></div>
-      <article class="card" id="recipe-card"></article>
+      <p class="lead">Familiar food, music and small routines can make a new place feel less foreign. Pick one thing to try this week.</p>
+
+      <h2>Your recipe box</h2>
+      <p class="muted">Save the dishes you grew up with, so they're here whenever you need them. Saved in this browser only.</p>
+      <div class="pills" id="recipe-tabs" role="tablist" aria-label="Your recipes"></div>
+      <article id="recipe-card"></article>
 
       <div class="grid wide" style="margin-top:24px;align-items:start">
         <form class="card" id="recipe-form">
-          <h3>Add a family recipe</h3>
-          <label class="field">Dish <input type="text" name="title" maxlength="60" required placeholder="Aunty's shoyu chicken"></label>
-          <label class="field">Whose recipe? <input type="text" name="from" maxlength="40" placeholder="My Aunty Lei"></label>
+          <h3>Add a recipe from home</h3>
+          <label class="field">Dish <input type="text" name="title" maxlength="60" required placeholder="Grandma's Sunday soup"></label>
+          <label class="field">Whose recipe? <input type="text" name="from" maxlength="40" placeholder="My grandma"></label>
           <label class="field">Ingredients (one per line) <textarea name="ingredients" rows="4" maxlength="1200" required></textarea></label>
           <label class="field">Steps (one per line) <textarea name="steps" rows="4" maxlength="2000" required></textarea></label>
-          <button class="btn" style="margin-top:8px">Save recipe</button>
-          <p class="muted small">Saved in this browser only.</p>
+          <button class="btn" style="margin-top:12px">Save recipe</button>
         </form>
         <div class="card">
-          <h3>Finding ingredients on the mainland</h3>
+          <h3>Recreating a dish from home</h3>
           <ul class="ticks">
-            <li><strong>Mochiko</strong>, <strong>nori</strong> and <strong>furikake</strong>: Asian markets, or online.</li>
-            <li><strong>Short-grain rice</strong>: Calrose is what most island families cook.</li>
-            <li><strong>Long rice</strong> is bean thread (mung bean) noodles, in the Asian aisle.</li>
-            <li><strong>Spam</strong> is in almost every grocery store.</li>
+            <li><strong>Ask the cook.</strong> Call whoever made it best and cook it together over video. Write it down as you go.</li>
+            <li><strong>Find the ingredients.</strong> International grocery stores and online shops carry a lot. Ask in local groups from your home country.</li>
+            <li><strong>Substitute without guilt.</strong> Close enough still tastes like home.</li>
+            <li><strong>Share it.</strong> Cook for a new friend. Food is an easy way to tell someone where you're from.</li>
           </ul>
-          <p><a href="${search("Hawaii local style recipes")}" target="_blank" rel="noopener">Find more local-style recipes</a></p>
+          <p><a href="${search("international grocery store near me")}" target="_blank" rel="noopener">Find international grocery stores near you</a></p>
         </div>
       </div>
 
       <h2>More ways to bring home here</h2>
-      <div class="grid wide">
+      <div class="grid two">
         <div class="card"><h3>Music</h3><ul class="ticks">
-          <li>Make a playlist of songs from home: the car, the beach, the backyard parties.</li>
-          <li>Stream a Hawaiʻi radio station while you cook or get ready.</li>
+          <li>Make a playlist of songs from where you grew up: road trips, holidays, the radio at home.</li>
+          <li>Stream a radio station from home while you cook or get ready.</li>
           <li>Ask family to send voice memos. A familiar voice helps.</li></ul></div>
         <div class="card"><h3>Routines</h3><ul class="ticks">
-          <li>Keep pau hana: a small ritual to mark the end of the workday.</li>
+          <li>Keep one ritual from home: morning tea, a Sunday walk, a Friday movie night.</li>
           <li>Watch a game or show at the same time as family and text along.</li>
           <li>Host a potluck where everybody brings a dish from where they grew up.</li></ul></div>
         <div class="card"><h3>Your space</h3><ul class="ticks">
           <li>Put up photos from home where you'll see them every morning.</li>
-          <li>Keep slippers at the door and a rice cooker on the counter.</li>
-          <li>Find a candle or soap that smells like plumeria or the beach.</li></ul></div>
+          <li>Bring a blanket, mug or something small that's been with you for years.</li>
+          <li>Find a candle, spice or soap that smells like home.</li></ul></div>
+        <div class="card"><h3>Holidays &amp; language</h3><ul class="ticks">
+          <li>Celebrate your holidays where you are, and invite someone new.</li>
+          <li>Join a conversation group in your home language, or teach it at a language exchange.</li>
+          <li>Read the news from home once a week to stay in the loop.</li></ul></div>
       </div>`;
 
-    const all = () => [...RECIPES, ...mine.map((r, i) => ({ ...r, id: "mine-" + i, mine: i }))];
+    const tabs = $("#recipe-tabs", el), card = $("#recipe-card", el);
     const draw = () => {
-      const list = all();
-      if (!list.some((r) => r.id === current)) current = list[0].id;
-      const tabs = $("#recipe-tabs", el);
-      tabs.innerHTML = list.map((r) => `<button role="tab" aria-selected="${r.id === current}" data-id="${esc(r.id)}">${esc(r.title)}</button>`).join("");
-      tabs.querySelectorAll("button").forEach((b) => (b.onclick = () => { current = b.dataset.id; draw(); }));
-      const r = list.find((x) => x.id === current);
-      const card = $("#recipe-card", el);
+      if (!mine.length) {
+        tabs.innerHTML = "";
+        card.className = "note-empty";
+        card.innerHTML = "No recipes yet. Add the first one below, maybe the dish you miss most.";
+        return;
+      }
+      current = Math.min(current, mine.length - 1);
+      tabs.innerHTML = mine.map((r, i) => `<button role="tab" aria-selected="${i === current}" data-i="${i}">${esc(r.title)}</button>`).join("");
+      tabs.querySelectorAll("button").forEach((b) => (b.onclick = () => { current = Number(b.dataset.i); draw(); }));
+      const r = mine[current];
+      card.className = "card";
       card.innerHTML = `
         <h3>${esc(r.title)}</h3>
         <p class="muted small">${esc(r.meta || "")}</p>
@@ -267,10 +227,8 @@
           <div><strong>Ingredients</strong><ul>${r.ingredients.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
           <div><strong>Steps</strong><ol>${r.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>
         </div>
-        ${r.note ? `<p class="muted"><em>${esc(r.note)}</em></p>` : ""}
-        ${r.mine !== undefined ? `<button class="link" data-act="del">Delete this recipe</button>` : ""}`;
-      const del = $("[data-act=del]", card);
-      if (del) del.onclick = () => { mine.splice(r.mine, 1); store.set("recipes", mine); draw(); };
+        <button class="link" data-act="del">Delete this recipe</button>`;
+      $("[data-act=del]", card).onclick = () => { mine.splice(current, 1); store.set("recipes", mine); draw(); };
     };
     const form = $("#recipe-form", el);
     form.onsubmit = (e) => {
@@ -279,10 +237,10 @@
       const from = form.from.value.trim();
       mine.push({ title: form.title.value.trim(), meta: from ? `From ${from}` : "From home", ingredients: lines(form.ingredients.value), steps: lines(form.steps.value) });
       store.set("recipes", mine);
-      current = "mine-" + (mine.length - 1);
+      current = mine.length - 1;
       form.reset();
       draw();
-      $("#recipe-card", el).scrollIntoView({ block: "center" });
+      card.scrollIntoView({ block: "center" });
     };
     draw();
   }
@@ -291,7 +249,7 @@
     el.innerHTML = `
       <p class="eyebrow">Support</p>
       <h1>Support and crisis resources</h1>
-      <p class="lead">A first mainland winter can hit hard, especially when you grew up where it's warm and bright. Homesickness usually
+      <p class="lead">A first winter somewhere new can hit hard, especially far from the people you love. Homesickness usually
         eases with light and connection. If it's heavier than that, please reach out.</p>
       <div class="callout red"><p><strong>If you're thinking about suicide or are in crisis, reach out now.</strong> You don't have to be in immediate danger to call.</p></div>
       <div class="grid">
@@ -345,8 +303,8 @@
     { id: "countdown", icon: "⏳", title: "Brighter days", render: tool(D.renderCountdown), blurb: "Count down to the solstice and to the day you get back to 10 or more hours of light." },
     { id: "outside", icon: "🚶", title: "Go outside", render: tool(D.renderOutside), blurb: "The best time today for a walk in natural light, fitted around your schedule." },
     { id: "call", icon: "📞", title: "Call home", render: tool(D.renderTimezones), blurb: "Compare your time with family back home so you know when to call." },
-    { id: "food", icon: "🍚", title: "Food & home", render: renderFood, blurb: "Local-style recipes, your own family recipes, and other ways to bring home with you." },
-    { id: "community", icon: "🤝", title: "Community", render: tool(D.renderCommunity), blurb: "Winter activities and groups near you, plus people from home who live nearby." },
+    { id: "food", icon: "🍚", title: "Food & home", render: renderFood, blurb: "Save your family's recipes, and find other ways to bring food, music and routines from home." },
+    { id: "community", icon: "🤝", title: "Community", render: tool(D.renderCommunity), blurb: "Winter activities and groups near you, plus people from your home country or culture." },
     { id: "support", icon: "💛", title: "Support", render: renderSupport, blurb: "When to talk to a doctor or counselor, plus crisis lines like 988." },
   ];
 
@@ -383,15 +341,15 @@
     liftHeading(el);
     head.parentElement.classList.toggle("is-home", !page.id);
     setMenu(false);
-    document.title = page.id ? `${page.title} — Daybreak` : "Daybreak — for people from Hawaiʻi getting through a mainland winter";
+    document.title = page.id ? `${page.title} — Daybreak` : "Daybreak — for anyone far from home this winter";
     document.querySelectorAll("#site-nav a").forEach((a) => a.setAttribute("aria-current", a.dataset.id === page.id ? "page" : "false"));
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
 
   // ---------------------------------------------------------------- footer name
-  const first = ["Keala", "Makana", "Leilani", "Kainoa", "Noelani", "Kekoa", "Mālia", "Ikaika", "Ava", "Liam", "Maya", "Noah", "Iris", "Kai"];
-  const last = ["Kahale", "Nakamura", "Santos", "Kealoha", "Fujimoto", "Agbayani", "Akana", "Silva", "Chang", "Medeiros", "Kim", "Rivera"];
+  const first = ["Ava", "Liam", "Maya", "Noah", "Zara", "Elijah", "Iris", "Kai", "Luna", "Theo", "Nora", "Felix", "Amara", "Mateo", "Priya", "Omar"];
+  const last = ["Rivera", "Chen", "Patel", "Okafor", "Nakamura", "Silva", "Novak", "Larsen", "Haddad", "Moreau", "Kim", "Brennan", "Duarte", "Ivanova"];
   const pick = (l) => l[Math.floor(Math.random() * l.length)];
   $("#random-name").textContent = `${pick(first)} ${pick(last)}`;
 

@@ -846,80 +846,64 @@
   }
 
   function renderCommunity(el) {
-    const prefs = store.get("community", { city: getCity().name, from: "" });
-    const steps = store.get("steps", {});
-    const STEPS = [
-      "Say yes to one invitation (or send one).",
-      "Go to one event, even if you only stay 30 minutes.",
-      "Introduce yourself to a neighbor or coworker.",
-      "Visit the public library and look at the events board.",
-      "Try one winter activity you've never done before.",
-      "Find one place that sells food from home.",
-    ];
+    const prefs = store.get("community", { city: getCity().name });
     el.innerHTML = `<div class="page"><p class="eyebrow">Local winter community finder</p><h1>You don't have to hibernate alone.</h1>
-      <p class="lead">Winter is when isolation creeps in, and also when lots of places make an effort to bring people together. Here are places to start looking.</p>
-      <form class="card" data-role="form">
-        <div class="row">
-          <label class="field" style="flex:1;min-width:180px">Where you live now <input type="text" name="city" value="${esc(prefs.city)}" maxlength="60" required></label>
-          <label class="field" style="flex:1;min-width:180px">Where you're from (place or culture) <input type="text" name="from" value="${esc(prefs.from)}" placeholder="e.g. Lagos, Kerala, Puerto Rico, Texas" maxlength="60"></label>
-          <button class="btn">Find</button>
-        </div>
+      <p class="lead">Winter is when isolation creeps in, and also when lots of places make an effort to bring people together. Find new people and new things to do near you.</p>
+      <form class="card finder-form" data-role="form">
+        <span class="connect-icon">${icon("map-pin")}</span>
+        <label class="field">Where you live now <input type="text" name="city" value="${esc(prefs.city)}" maxlength="60" required></label>
+        <button class="btn">Find</button>
       </form>
       <div data-role="out"></div></div>`;
     const out = $("[data-role=out]", el);
     const draw = () => {
       const city = prefs.city.trim() || getCity().name;
-      const from = prefs.from.trim();
       const link = (q, label, note) => `<li><a href="${search(q)}" target="_blank" rel="noopener">${esc(label)}</a>${note ? `<span class="muted small">${esc(note)}</span>` : ""}</li>`;
-      const newOnes = [
-        [`winter events this week in ${city}`, "Winter events this week", "festivals, markets, light shows"],
-        [`${city} public library events`, "Library events", "free, low-pressure, all ages"],
-        [`${city} parks and recreation winter programs`, "Parks & rec classes", "skating, fitness, crafts"],
-        [`ice skating rink ${city}`, "Ice skating", ""],
-        [`snowshoe OR cross-country ski club ${city}`, "Snowshoe & ski clubs", ""],
-        [`curling club learn to curl ${city}`, "Learn-to-curl nights", ""],
-        [`run club OR walking group ${city}`, "Run & walking groups", "great for daylight, too"],
-        [`community choir ${city}`, "Community choirs", ""],
-        [`board game cafe OR game night ${city}`, "Board game nights", ""],
-        [`volunteer opportunities ${city}`, "Volunteer", "helping others is a fast way to belong"],
-        [`meetup groups ${city}`, "Meetup groups", ""],
-        [`newcomers club OR new in town ${city}`, "Newcomer groups", "everyone there is new too"],
+      const GROUPS = [
+        ["calendar", "Happening this week", "Easy ways in, no commitment", [
+          [`winter events this week in ${city}`, "Winter events", "festivals, markets, light shows"],
+          [`free events this weekend ${city}`, "Free this weekend", ""],
+          [`${city} public library events`, "Library events", "free, low-pressure, all ages"],
+          [`open mic OR trivia night ${city}`, "Trivia & open mics", ""],
+        ]],
+        ["snowflake", "Get outside together", "More daylight, more company", [
+          [`ice skating rink ${city}`, "Ice skating", ""],
+          [`snowshoe OR cross-country ski club ${city}`, "Snowshoe & ski clubs", ""],
+          [`curling club learn to curl ${city}`, "Learn-to-curl nights", ""],
+          [`run club OR walking group ${city}`, "Run & walking groups", "great for daylight, too"],
+        ]],
+        ["sparkles", "Make & learn", "See the same faces every week", [
+          [`${city} parks and recreation winter programs`, "Parks & rec classes", "skating, fitness, crafts"],
+          [`community choir ${city}`, "Community choirs", ""],
+          [`pottery OR art class ${city}`, "Art & pottery classes", ""],
+          [`cooking class ${city}`, "Cooking classes", ""],
+        ]],
+        ["users", "Meet new people", "Groups made for exactly this", [
+          [`newcomers club OR new in town ${city}`, "Newcomer groups", "everyone there is new too"],
+          [`meetup groups ${city}`, "Meetup groups", ""],
+          [`board game cafe OR game night ${city}`, "Board game nights", ""],
+          [`volunteer opportunities ${city}`, "Volunteer", "helping others is a fast way to belong"],
+        ]],
       ];
-      const familiar = from ? [
-        [`${from} community association ${city}`, `${from} community groups`, ""],
-        [`${from} restaurant ${city}`, `${from} restaurants`, ""],
-        [`${from} grocery store ${city}`, `${from} groceries`, ""],
-        [`${from} cultural events ${city}`, `${from} cultural events`, ""],
-        [`${from} language conversation group ${city}`, "Conversation groups", "in your home language"],
-        [`${from} students association ${city}`, "Student & alumni groups", ""],
-        [`${from} sports fans bar watch party ${city}`, "Watch parties", "cheer for the team from home"],
-      ] : [];
       out.innerHTML = `
-        <div class="grid wide" style="margin-top:18px">
-          <div class="card"><h3 class="icon-head">${icon("snowflake")} New communities near ${esc(city)}</h3><ul class="clean small">${newOnes.map((x) => link(...x)).join("")}</ul></div>
-          <div class="card"><h3 class="icon-head">${icon("house")} Communities that feel like home</h3>
-            ${from ? `<ul class="clean small">${familiar.map((x) => link(...x)).join("")}</ul>`
-              : `<p class="muted small">Tell us where you're from above and we'll point you to familiar faces, food and culture near you.</p>
-                 <ul class="clean small">
-                   ${link(`international community center ${city}`, "International community centers", "")}
-                   ${link(`places of worship ${city}`, "Faith communities", "")}
-                   ${link(`language exchange ${city}`, "Language exchanges", "")}
-                 </ul>`}
-          </div>
+        <h2>New communities near <span class="script">${esc(city)}</span></h2>
+        <div class="grid two finder-grid">
+          ${GROUPS.map(([ic, title, sub, links]) => `
+            <div class="card finder-card">
+              <span class="card-sticker">${icon(ic)}</span>
+              <p class="script-label">${esc(sub)}</p>
+              <h3>${esc(title)}</h3>
+              <ul class="clean small">${links.map((x) => link(...x)).join("")}</ul>
+            </div>`).join("")}
         </div>
         <p class="muted small">Links open a web search in a new tab. Check dates and details with the organizer.</p>
-        <h2>This week's small steps</h2>
-        <div class="card" data-role="steps">${STEPS.map((s, i) => `
-          <label class="check ${steps[i] ? "done" : ""}"><input type="checkbox" data-i="${i}" ${steps[i] ? "checked" : ""}><span>${esc(s)}</span></label>`).join("")}
-        </div>
         <div class="callout dusk"><p>Feeling nervous is normal. Most people at newcomer events are hoping someone talks to them, too.</p></div>`;
-      out.querySelectorAll("[data-role=steps] input").forEach((c) => (c.onchange = () => { steps[c.dataset.i] = c.checked; store.set("steps", steps); draw(); }));
       setStatus(`Community ideas for ${city}`);
     };
     const form = $("[data-role=form]", el);
     form.onsubmit = (e) => {
       e.preventDefault();
-      prefs.city = form.city.value.trim(); prefs.from = form.from.value.trim();
+      prefs.city = form.city.value.trim();
       store.set("community", prefs); draw();
     };
     draw();

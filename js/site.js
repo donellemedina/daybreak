@@ -255,15 +255,19 @@
   }
 
   // ---------------------------------------------------------------- music & photos
-  // Turn any Spotify share link or URI into an embeddable player.
+  // Turn a Spotify share link, embed link, embed code (<iframe …>) or URI into a player.
   function spotifyItem(input) {
-    const text = input.trim();
+    let text = input.trim();
+    const frame = text.match(/<iframe[^>]*\ssrc\s*=\s*["']([^"']+)["']/i);
+    if (frame) text = frame[1].replace(/&amp;/g, "&");
     let m = text.match(/^spotify:(playlist|album|track|artist|episode|show):([A-Za-z0-9]{22})$/i);
     if (!m) {
       let url;
       try { url = new URL(text); } catch { return null; }
       if (!/(^|\.)spotify\.com$/i.test(url.hostname)) return null;
-      m = url.pathname.match(/\/(?:intl-[a-z-]+\/)?(?:embed\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]{22})/i);
+      m = url.pathname.match(/\/(?:intl-[a-z-]+\/)?(?:embed(?:-podcast)?\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]{22})/i);
+      // Spotify's embed code can ask for the plain dark theme (theme=0); keep that choice.
+      if (m && url.searchParams.get("theme") === "0") return { type: m[1].toLowerCase(), id: m[2], theme: 0 };
     }
     return m ? { type: m[1].toLowerCase(), id: m[2] } : null;
   }
@@ -317,10 +321,10 @@
         <form class="card connect-card" id="music-form">
           <span class="connect-icon">${Icons.icon("music")}</span>
           <div class="connect-fields">
-            <label class="field">Spotify link
-              <input type="text" name="url" inputmode="url" autocomplete="off" required placeholder="https://open.spotify.com/playlist/…"></label>
+            <label class="field">Spotify link or embed code
+              <input type="text" name="url" autocomplete="off" spellcheck="false" required placeholder="https://open.spotify.com/playlist/… or <iframe …>"></label>
             <label class="field">Call it <input type="text" name="label" maxlength="50" placeholder="Sunday mornings at home"></label>
-            <p class="small muted connect-help">In Spotify, open the playlist and choose <strong>Share → Copy link</strong>, then paste it here.</p>
+            <p class="small muted connect-help">In Spotify, open the playlist and choose <strong>Share → Copy link</strong>, or <strong>Share → Embed playlist → Copy</strong> for the embed code. Paste either one here.</p>
             <p class="error" id="music-error" role="alert"></p>
           </div>
           <button class="btn">${Icons.icon("link")} Connect</button>
@@ -360,8 +364,8 @@
         <div class="player">
           <div class="player-label"><span class="tape-label">${esc(m.label || "Songs from home")}</span>
             <button type="button" class="link" data-del="${i}" aria-label="Remove ${esc(m.label || "this player")}">Remove</button></div>
-          <iframe title="Spotify player: ${esc(m.label || m.type)}" src="https://open.spotify.com/embed/${m.type}/${m.id}?utm_source=generator"
-            height="${m.type === "track" ? 152 : 352}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+          <iframe title="Spotify player: ${esc(m.label || m.type)}" src="https://open.spotify.com/embed/${esc(m.type)}/${esc(m.id)}?utm_source=generator${m.theme === 0 ? "&amp;theme=0" : ""}"
+            height="${m.type === "track" || m.type === "episode" ? 152 : 352}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
         </div>`).join("");
       players.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
         music.splice(Number(b.dataset.del), 1); store.set("music", music); drawMusic();
@@ -373,7 +377,7 @@
       if (!item) {
         merr.textContent = /spotify\.link|spoti\.fi/i.test(mform.url.value)
           ? "That's a short link. Open it in your browser first, then copy the open.spotify.com address."
-          : "That doesn't look like a Spotify link. It should start with https://open.spotify.com/";
+          : "That doesn't look like a Spotify link or embed code. Links start with https://open.spotify.com/";
         return;
       }
       merr.textContent = "";
@@ -518,7 +522,7 @@
     { id: "call", icon: "phone", title: "Call home", render: tool(D.renderTimezones), blurb: "Compare your time with family back home so you know when to call." },
     { id: "food", icon: "cooking-pot", title: "Food & home", render: renderFood, blurb: "Keep your family's recipes in a cookbook, with tips for recreating dishes from home." },
     { id: "memories", icon: "headphones", title: "Music & photos", render: renderMemories, blurb: "Play your Spotify playlists from home and keep a wall of your favorite photos." },
-    { id: "community", icon: "users", title: "Community", render: tool(D.renderCommunity), blurb: "Winter activities and groups near you, plus people from your home country or culture." },
+    { id: "community", icon: "users", title: "Community", render: tool(D.renderCommunity), blurb: "Winter events, clubs, classes and groups near you, for meeting new people." },
     { id: "support", icon: "heart-handshake", title: "Support", render: renderSupport, blurb: "When to talk to a doctor or counselor, plus crisis lines like 988." },
   ];
 

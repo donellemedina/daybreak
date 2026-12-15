@@ -1,17 +1,17 @@
 # Daybreak
 
-A simple website for people from Hawaiʻi getting through a mainland winter: tools to follow the light where you live,
+A simple website for anyone who is homesick through the winter: tools to follow the light where you live,
 stay close to family back home, and find community nearby.
 
 Pages:
 
-- **Home**: the current time and live weather in your hometown, and private notes about the things you miss.
+- **Home**: the current time and live weather in the city you're from, and private notes about the things you miss.
 - **Daylight**: today's sunrise, sunset and total daylight where you live, and whether days are getting longer.
 - **Brighter days**: a countdown to the solstice and to the day daylight reaches a goal number of hours.
 - **Go outside**: the best time for a walk in daylight, fitted around your busy hours.
 - **Call home**: compare your time with family so you know when to call.
-- **Food & home**: local-style recipes, your own family recipes, and other ways to bring home with you.
-- **Community**: search links for winter activities nearby and for people from home who live near you.
+- **Food & home**: a recipe box for dishes from home, and other ways to bring food, music and routines with you.
+- **Community**: search links for winter activities nearby and for people from your home country or culture.
 - **Support**: when to talk to a doctor or counselor, plus crisis lines such as 988.
 
 Open `index.html` in a browser. The site needs no build step or server.

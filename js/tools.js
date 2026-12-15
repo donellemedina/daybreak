@@ -406,6 +406,7 @@
     draw();
   }
 
+  const D_homeTz = () => { const n = store.get("homeCity", null); const c = CITIES.find((x) => x.name === n); return c && c.tz; };
   function renderTimezones(el) {
     let zones;
     try { zones = Intl.supportedValuesOf("timeZone"); } catch { zones = [...new Set(CITIES.map((c) => c.tz))].sort(); }
@@ -417,7 +418,7 @@
     let timer;
     const draw = () => {
       const you = store.get("youTz", myTz());
-      const buddies = store.get("buddies", [{ name: "Tūtū", tz: "Pacific/Honolulu" }]);
+      const buddies = store.get("buddies", []);
       const out = $("[data-role=out]", el);
       const now = Date.now();
       const today = Sun.localDate(you);
@@ -465,12 +466,12 @@
         <div class="card" style="margin-bottom:18px">
           <label class="field">Your time zone <select data-role="you">${zoneOpts(you)}</select></label>
         </div>
-        ${cards || `<p class="muted">No one added yet.</p>`}
+        ${cards || `<div class="note-empty" style="margin-bottom:16px">No one here yet. Add someone you miss below, like a parent, a sibling or an old friend.</div>`}
         <form class="card" data-role="add">
           <h3>Add someone</h3>
           <div class="row" style="margin-top:8px">
             <label class="field" style="flex:1;min-width:140px">Name <input type="text" name="name" placeholder="e.g. Grandma, Sam" required maxlength="40"></label>
-            <label class="field" style="flex:2;min-width:200px">Their time zone <select name="tz">${zoneOpts("Pacific/Honolulu")}</select></label>
+            <label class="field" style="flex:2;min-width:200px">Their time zone <select name="tz">${zoneOpts(D_homeTz() || "Europe/London")}</select></label>
             <button class="btn">Add</button>
           </div>
         </form>
@@ -500,7 +501,7 @@
   }
 
   function renderCommunity(el) {
-    const prefs = store.get("community", { city: getCity().name, from: "Hawaiʻi" });
+    const prefs = store.get("community", { city: getCity().name, from: "" });
     const steps = store.get("steps", {});
     const STEPS = [
       "Say yes to one invitation (or send one).",
@@ -515,7 +516,7 @@
       <form class="card" data-role="form">
         <div class="row">
           <label class="field" style="flex:1;min-width:180px">Where you live now <input type="text" name="city" value="${esc(prefs.city)}" maxlength="60" required></label>
-          <label class="field" style="flex:1;min-width:180px">Where you're from (place or culture) <input type="text" name="from" value="${esc(prefs.from)}" placeholder="e.g. Hawaiʻi, Hilo, Maui" maxlength="60"></label>
+          <label class="field" style="flex:1;min-width:180px">Where you're from (place or culture) <input type="text" name="from" value="${esc(prefs.from)}" placeholder="e.g. Lagos, Kerala, Puerto Rico, Texas" maxlength="60"></label>
           <button class="btn">Find</button>
         </div>
       </form>
@@ -539,18 +540,7 @@
         [`meetup groups ${city}`, "Meetup groups", ""],
         [`newcomers club OR new in town ${city}`, "Newcomer groups", "everyone there is new too"],
       ];
-      const islander = /hawai|oahu|oʻahu|maui|kauai|kauaʻi|hilo|kona|molokai|molokaʻi|lanai|lānaʻi|honolulu/i.test(from);
       const familiar = from ? [
-        ...(islander ? [
-          [`Hawaiian civic club ${city}`, "Hawaiian civic clubs", "many mainland cities have one"],
-          [`hula halau ${city}`, "Hula hālau", "classes for beginners, too"],
-          [`Hawaii club OR Hawaiian students association ${city}`, "Hawaiʻi clubs & student groups", "often at colleges"],
-          [`Hawaiian food OR plate lunch ${city}`, "Plate lunch & Hawaiian food", ""],
-          [`Hawaiian festival OR ho'olaule'a ${city}`, "Hawaiian festivals", ""],
-          [`ukulele club ${city}`, "ʻUkulele clubs", "kanikapila nights"],
-          [`olelo Hawaii Hawaiian language class ${city}`, "ʻŌlelo Hawaiʻi classes", "in person or online"],
-          [`Hawaiian canoe club OR outrigger paddling ${city}`, "Outrigger canoe clubs", "yes, even on lakes"],
-        ] : [
         [`${from} community association ${city}`, `${from} community groups`, ""],
         [`${from} restaurant ${city}`, `${from} restaurants`, ""],
         [`${from} grocery store ${city}`, `${from} groceries`, ""],
@@ -558,7 +548,6 @@
         [`${from} language conversation group ${city}`, "Conversation groups", "in your home language"],
         [`${from} students association ${city}`, "Student & alumni groups", ""],
         [`${from} sports fans bar watch party ${city}`, "Watch parties", "cheer for the team from home"],
-        ]),
       ] : [];
       out.innerHTML = `
         <div class="grid wide" style="margin-top:18px">
@@ -592,7 +581,7 @@
   }
 
   window.Daybreak = {
-    $, esc, store, search, fmtTime, fmtDur, zoned, tzOffset, hourIn, myTz, getCity,
+    CITIES, $, esc, store, search, fmtTime, fmtDur, zoned, tzOffset, hourIn, myTz, getCity,
     renderDaylight, renderCountdown, renderOutside, renderTimezones, renderCommunity, mount,
     onStatus(fn) { statusHook = fn; },
   };

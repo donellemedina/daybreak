@@ -114,6 +114,7 @@ strong { font-weight: 650; }
 }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 .grid.wide { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
 .section { margin-top: 8px; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 18px; }
 .section-head h2 { margin: 0; }
@@ -158,12 +159,13 @@ button.link:hover { color: var(--red); }
 .error { color: var(--red); font-size: 14px; }
 
 /* ---------- Home ---------- */
-.hero { display: grid; grid-template-columns: 1.35fr 1fr; gap: 40px; align-items: center; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 40px; align-items: center; }
 .hero h1 { font-size: clamp(2.3rem, 5vw, 3.4rem); }
 .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
 .now-card { padding: 24px 26px; }
-.now-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.now-top .eyebrow { margin: 0; color: var(--accent); }
+.now-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.now-top .eyebrow { margin: 0; color: var(--accent); white-space: nowrap; }
+.now-top select { min-width: 0; max-width: 100%; flex: 0 1 220px; }
 .now-top select { font-size: 14px; padding: 6px 10px; }
 .now-time { font-family: var(--serif); font-size: 3rem; font-weight: 700; line-height: 1.1; margin: 16px 0 2px; font-variant-numeric: tabular-nums; }
 .now-line { font-weight: 600; margin-bottom: 8px; }
@@ -293,7 +295,7 @@ ul.ticks li::before { content: ""; position: absolute; left: 4px; top: 0.62em; w
   .site-nav { display: none; order: 4; flex-basis: 100%; flex-direction: column; gap: 2px; padding: 6px 0 4px; }
   .site-nav.open { display: flex; }
   .site-nav a { padding: 10px 14px; border-radius: 10px; }
-  .hero { grid-template-columns: 1fr; gap: 28px; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .split { grid-template-columns: 1fr; gap: 0; }
 }
 @media (max-width: 640px) {

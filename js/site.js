@@ -159,7 +159,7 @@
     el.innerHTML = `
       <p class="eyebrow">Food &amp; home</p>
       <h1>Bring home with you</h1>
-      <p class="lead">Familiar food, music and small routines can make a new place feel less foreign. Pick one thing to try this week.</p>
+      <p class="lead">Nothing tastes like home quite like the dishes you grew up with. Keep them in your own cookbook, and cook one this week.</p>
 
       <h2>Your <span class="script">family</span> cookbook</h2>
       <p class="muted">Write down the dishes you grew up with, so they're here whenever you need them. Saved in this browser only.</p>
@@ -177,26 +177,6 @@
           <li><strong>Share it.</strong> Cook for a new friend. Food is an easy way to tell someone where you're from.</li>
         </ul>
         <p><a href="${search("international grocery store near me")}" target="_blank" rel="noopener">Find international grocery stores near you</a></p>
-      </div>
-
-      <h2>More ways to bring home here</h2>
-      <div class="grid two">
-        <div class="card"><h3>Music</h3><ul class="ticks">
-          <li>Make a playlist of songs from where you grew up: road trips, holidays, the radio at home.</li>
-          <li>Stream a radio station from home while you cook or get ready.</li>
-          <li>Ask family to send voice memos. A familiar voice helps.</li></ul></div>
-        <div class="card"><h3>Routines</h3><ul class="ticks">
-          <li>Keep one ritual from home: morning tea, a Sunday walk, a Friday movie night.</li>
-          <li>Watch a game or show at the same time as family and text along.</li>
-          <li>Host a potluck where everybody brings a dish from where they grew up.</li></ul></div>
-        <div class="card"><h3>Your space</h3><ul class="ticks">
-          <li>Put up photos from home where you'll see them every morning.</li>
-          <li>Bring a blanket, mug or something small that's been with you for years.</li>
-          <li>Find a candle, spice or soap that smells like home.</li></ul></div>
-        <div class="card"><h3>Holidays &amp; language</h3><ul class="ticks">
-          <li>Celebrate your holidays where you are, and invite someone new.</li>
-          <li>Join a conversation group in your home language, or teach it at a language exchange.</li>
-          <li>Read the news from home once a week to stay in the loop.</li></ul></div>
       </div>`;
 
     const tabs = $("#recipe-tabs", el), card = $("#recipe-card", el);
@@ -274,6 +254,209 @@
     draw();
   }
 
+  // ---------------------------------------------------------------- music & photos
+  // Turn any Spotify share link or URI into an embeddable player.
+  function spotifyItem(input) {
+    const text = input.trim();
+    let m = text.match(/^spotify:(playlist|album|track|artist|episode|show):([A-Za-z0-9]{22})$/i);
+    if (!m) {
+      let url;
+      try { url = new URL(text); } catch { return null; }
+      if (!/(^|\.)spotify\.com$/i.test(url.hostname)) return null;
+      m = url.pathname.match(/\/(?:intl-[a-z-]+\/)?(?:embed\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]{22})/i);
+    }
+    return m ? { type: m[1].toLowerCase(), id: m[2] } : null;
+  }
+
+  // Photos are kept on this device in IndexedDB (too big for localStorage).
+  const photoDB = (() => {
+    let opening;
+    const open = () => (opening ||= new Promise((res, rej) => {
+      const r = indexedDB.open("daybreak", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("photos", { keyPath: "id" });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }));
+    const run = (mode, fn) => open().then((db) => new Promise((res, rej) => {
+      const t = db.transaction("photos", mode);
+      const req = fn(t.objectStore("photos"));
+      t.oncomplete = () => res(req.result);
+      t.onerror = () => rej(t.error);
+    }));
+    return {
+      all: () => run("readonly", (st) => st.getAll()),
+      put: (x) => run("readwrite", (st) => st.put(x)),
+      del: (id) => run("readwrite", (st) => st.delete(id)),
+    };
+  })();
+
+  // Shrink big camera photos so they load fast and don't fill the disk.
+  async function shrink(file, max = 1600) {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close && bmp.close();
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), "image/jpeg", 0.85));
+  }
+
+  function renderMemories(el) {
+    const music = store.get("music", []);
+    el.innerHTML = `
+      <p class="eyebrow">Sights &amp; sounds of home</p>
+      <h1>Bring home a little closer</h1>
+      <p class="lead">The songs that played in the kitchen and the faces you miss. Keep them in one place for the days you need them.</p>
+
+      <section class="mixtape">
+        <div class="section-head">
+          <h2>Songs <span class="script">from</span> home</h2>
+          <p class="muted small">Works with Spotify playlists, albums, songs and podcasts.</p>
+        </div>
+        <form class="card connect-card" id="music-form">
+          <span class="connect-icon">${Icons.icon("music")}</span>
+          <div class="connect-fields">
+            <label class="field">Spotify link
+              <input type="text" name="url" inputmode="url" autocomplete="off" required placeholder="https://open.spotify.com/playlist/…"></label>
+            <label class="field">Call it <input type="text" name="label" maxlength="50" placeholder="Sunday mornings at home"></label>
+            <p class="small muted connect-help">In Spotify, open the playlist and choose <strong>Share → Copy link</strong>, then paste it here.</p>
+            <p class="error" id="music-error" role="alert"></p>
+          </div>
+          <button class="btn">${Icons.icon("link")} Connect</button>
+        </form>
+        <div class="players" id="players"></div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>Favorite <span class="script">photos</span></h2>
+          <p class="muted small">Photos stay on this device. They're never uploaded anywhere.</p>
+        </div>
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="photo-input" accept="image/*" multiple>
+          <span class="dz-icon">${Icons.icon("image-plus")}</span>
+          <span><strong>Add photos</strong><br><span class="muted small">Drop them here, or tap to choose from your device</span></span>
+        </label>
+        <p class="error" id="photo-error" role="alert"></p>
+        <div class="photo-wall" id="photo-wall"></div>
+      </section>
+
+      <dialog class="viewer" id="viewer" aria-label="Photo">
+        <button type="button" class="viewer-close" data-v="close" aria-label="Close">${Icons.icon("x")}</button>
+        <button type="button" class="viewer-nav prev" data-v="-1" aria-label="Previous photo">${Icons.icon("chevron-left")}</button>
+        <figure><img alt=""><figcaption></figcaption></figure>
+        <button type="button" class="viewer-nav next" data-v="1" aria-label="Next photo">${Icons.icon("chevron-right")}</button>
+      </dialog>`;
+
+    // ---- music
+    const players = $("#players", el), mform = $("#music-form", el), merr = $("#music-error", el);
+    const drawMusic = () => {
+      if (!music.length) {
+        players.innerHTML = `<div class="note-empty">No music yet. Paste a playlist from home above, maybe the one you'd put on during a long drive.</div>`;
+        return;
+      }
+      players.innerHTML = music.map((m, i) => `
+        <div class="player">
+          <div class="player-label"><span class="tape-label">${esc(m.label || "Songs from home")}</span>
+            <button type="button" class="link" data-del="${i}" aria-label="Remove ${esc(m.label || "this player")}">Remove</button></div>
+          <iframe title="Spotify player: ${esc(m.label || m.type)}" src="https://open.spotify.com/embed/${m.type}/${m.id}?utm_source=generator"
+            height="${m.type === "track" ? 152 : 352}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+        </div>`).join("");
+      players.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
+        music.splice(Number(b.dataset.del), 1); store.set("music", music); drawMusic();
+      }));
+    };
+    mform.onsubmit = (e) => {
+      e.preventDefault();
+      const item = spotifyItem(mform.url.value);
+      if (!item) {
+        merr.textContent = /spotify\.link|spoti\.fi/i.test(mform.url.value)
+          ? "That's a short link. Open it in your browser first, then copy the open.spotify.com address."
+          : "That doesn't look like a Spotify link. It should start with https://open.spotify.com/";
+        return;
+      }
+      merr.textContent = "";
+      music.unshift({ ...item, label: mform.label.value.trim() });
+      store.set("music", music);
+      mform.reset();
+      drawMusic();
+    };
+    drawMusic();
+
+    // ---- photos
+    const wall = $("#photo-wall", el), perr = $("#photo-error", el), viewer = $("#viewer", el);
+    let photos = [], urls = [], showing = 0;
+    const freeUrls = () => { urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; };
+    cleanup = () => { freeUrls(); if (viewer.open) viewer.close(); };
+    if (!window.indexedDB) {
+      wall.innerHTML = `<div class="note-empty">Your browser can't store photos here. Try another browser, or turn off private browsing.</div>`;
+      $("#dropzone", el).classList.add("hidden");
+      return;
+    }
+    const drawPhotos = async () => {
+      photos = (await photoDB.all()).sort((a, b) => b.added - a.added || (a.id < b.id ? 1 : -1));
+      freeUrls();
+      urls = photos.map((p) => URL.createObjectURL(p.blob));
+      if (!photos.length) {
+        wall.innerHTML = `<div class="note-empty">No photos yet. Add the people, places and meals you miss most.</div>`;
+        return;
+      }
+      wall.innerHTML = photos.map((p, i) => `
+        <figure class="snap">
+          <button type="button" class="snap-photo" data-open="${i}" aria-label="View photo${p.caption ? ": " + esc(p.caption) : ""}"><img src="${urls[i]}" alt="${esc(p.caption)}" loading="lazy"></button>
+          <input class="snap-caption" type="text" maxlength="60" value="${esc(p.caption)}" placeholder="Write a caption…" data-cap="${i}" aria-label="Caption">
+          <button type="button" class="snap-del" data-del="${i}" aria-label="Remove photo">${Icons.icon("trash-2")}</button>
+        </figure>`).join("");
+      wall.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openViewer(Number(b.dataset.open))));
+      wall.querySelectorAll("[data-cap]").forEach((inp) => (inp.onchange = () => {
+        const p = photos[Number(inp.dataset.cap)];
+        p.caption = inp.value.trim(); photoDB.put(p);
+        $("img", inp.parentElement).alt = p.caption;
+      }));
+      wall.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
+        if (!confirm("Remove this photo from Daybreak? The original on your device isn't touched.")) return;
+        await photoDB.del(photos[Number(b.dataset.del)].id); drawPhotos();
+      }));
+    };
+    const addFiles = async (files) => {
+      perr.textContent = "";
+      const bad = [];
+      for (const f of files) {
+        if (!f.type.startsWith("image/")) { bad.push(f.name); continue; }
+        try {
+          const blob = await shrink(f);
+          const now = Date.now();
+          await photoDB.put({ id: `${now}-${Math.random().toString(36).slice(2, 8)}`, blob, caption: "", added: now });
+        } catch { bad.push(f.name); }
+      }
+      if (bad.length) perr.textContent = `Couldn't add ${bad.join(", ")}. Try a JPEG or PNG.`;
+      drawPhotos();
+    };
+    const input = $("#photo-input", el), dz = $("#dropzone", el);
+    input.onchange = () => { addFiles([...input.files]); input.value = ""; };
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("over"); };
+    dz.ondragleave = () => dz.classList.remove("over");
+    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("over"); addFiles([...e.dataTransfer.files]); };
+
+    const openViewer = (i) => {
+      showing = (i + photos.length) % photos.length;
+      $("img", viewer).src = urls[showing];
+      $("img", viewer).alt = photos[showing].caption;
+      $("figcaption", viewer).textContent = photos[showing].caption;
+      viewer.querySelectorAll(".viewer-nav").forEach((b) => (b.hidden = photos.length < 2));
+      if (!viewer.open) viewer.showModal();
+    };
+    viewer.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => {
+      if (b.dataset.v === "close") viewer.close(); else openViewer(showing + Number(b.dataset.v));
+    }));
+    viewer.onclick = (e) => { if (e.target === viewer) viewer.close(); };
+    viewer.onkeydown = (e) => {
+      if (e.key === "ArrowRight") openViewer(showing + 1);
+      if (e.key === "ArrowLeft") openViewer(showing - 1);
+    };
+    drawPhotos();
+  }
+
   function renderSupport(el) {
     el.innerHTML = `
       <p class="eyebrow">Support</p>
@@ -332,7 +515,8 @@
     { id: "countdown", icon: "hourglass", title: "Brighter days", render: tool(D.renderCountdown), blurb: "Count down to the solstice, to longer days, and to the things you're looking forward to, on a daylight calendar." },
     { id: "outside", icon: "footprints", title: "Go outside", render: tool(D.renderOutside), blurb: "The best time for a walk in natural light, and sliders to plan how you'll spend today's daylight." },
     { id: "call", icon: "phone", title: "Call home", render: tool(D.renderTimezones), blurb: "Compare your time with family back home so you know when to call." },
-    { id: "food", icon: "cooking-pot", title: "Food & home", render: renderFood, blurb: "Save your family's recipes, and find other ways to bring food, music and routines from home." },
+    { id: "food", icon: "cooking-pot", title: "Food & home", render: renderFood, blurb: "Keep your family's recipes in a cookbook, with tips for recreating dishes from home." },
+    { id: "memories", icon: "headphones", title: "Music & photos", render: renderMemories, blurb: "Play your Spotify playlists from home and keep a wall of your favorite photos." },
     { id: "community", icon: "users", title: "Community", render: tool(D.renderCommunity), blurb: "Winter activities and groups near you, plus people from your home country or culture." },
     { id: "support", icon: "heart-handshake", title: "Support", render: renderSupport, blurb: "When to talk to a doctor or counselor, plus crisis lines like 988." },
   ];
@@ -346,7 +530,7 @@
   const NAV = [
     { page: "" },
     { label: "Daylight", ids: ["daylight", "countdown", "outside"] },
-    { label: "Stay connected", ids: ["call", "community", "food"] },
+    { label: "Stay connected", ids: ["call", "community", "food", "memories"] },
     { page: "support" },
   ];
   const byId = (id) => PAGES.find((p) => p.id === id);
@@ -406,7 +590,7 @@
   toggle.onclick = (e) => { e.stopPropagation(); setMenu(!nav.classList.contains("open")); };
 
   // Move a page's opening eyebrow, h1 and lead (or its whole .hero) into the tinted header band.
-  const STICKER_NOTES = { daylight: "chase the sun", countdown: "almost there!", outside: "fresh air", call: "ring ring", food: "tastes like home", community: "find your people", support: "you matter" };
+  const STICKER_NOTES = { daylight: "chase the sun", countdown: "almost there!", outside: "fresh air", call: "ring ring", food: "tastes like home", memories: "press play", community: "find your people", support: "you matter" };
   function liftHeading(el, page) {
     const hero = el.querySelector(".hero");
     if (hero) { head.appendChild(hero); return; }

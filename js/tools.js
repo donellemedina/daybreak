@@ -250,15 +250,18 @@
     draw();
   }
 
+  const EVENT_ICONS = ["✈️", "🏡", "🎉", "🎂", "🌷", "🎄", "🧳", "💛", "🎶", "⚽", "🍽️", "📅"];
+  const EVENT_IDEAS = [["✈️", "Trip home"], ["🧳", "Visit from family"], ["🎉", "Holiday"], ["🎂", "Birthday"], ["🌷", "First day of spring"]];
   function renderCountdown(el) {
     const target = store.get("targetHours", 10);
     el.innerHTML = `<div class="page"><p class="eyebrow">Countdown to brighter days</p><h1>The light is coming back.</h1><div data-role="city"></div><div data-role="out"></div></div>`;
-    let timer;
+    let timer, evTimer, view = null, picked = null;
     const draw = () => {
-      clearInterval(timer);
+      clearInterval(timer); clearInterval(evTimer);
       cityBar($("[data-role=city]", el), draw);
       const city = getCity();
       const today = Sun.localDate(city.tz);
+      if (!view) view = { y: today.y, m: today.m };
       const { next, last } = nextBrightTurn(city.lat);
       const hours = store.get("targetHours", target);
       const reach = Sun.firstDayWithDaylight(today, city.lat, city.lon, hours);
@@ -295,7 +298,29 @@
           </div>
           <div style="margin-top:12px">${reachText}</div>
         </div>
-        <p class="muted small">Small wins count. Even a few extra minutes of light each day add up to over an hour within a month or two of the solstice.</p>`;
+        <p class="muted small">Small wins count. Even a few extra minutes of light each day add up to over an hour within a month or two of the solstice.</p>
+
+        <h2>Things to look forward to</h2>
+        <p class="muted">Add the days you're counting down to: a trip home, a visit, a holiday, the first day of spring. Saved in this browser.</p>
+        <div class="grid wide events-wrap" style="align-items:start">
+          <div>
+            <div data-role="next-event"></div>
+            <ul class="event-list" data-role="events"></ul>
+          </div>
+          <form class="card" data-role="event-form">
+            <h3>Add something</h3>
+            <label class="field">What is it? <input type="text" name="name" maxlength="50" required placeholder="Flight home"></label>
+            <div class="row">
+              <label class="field" style="flex:1">Date <input type="date" name="date" required></label>
+              <label class="field">Icon <select name="icon" aria-label="Icon">${EVENT_ICONS.map((i) => `<option>${i}</option>`).join("")}</select></label>
+            </div>
+            <div class="chips">${EVENT_IDEAS.map(([i, n]) => `<button type="button" class="chip" data-icon="${i}" data-name="${esc(n)}">${i} ${esc(n)}</button>`).join("")}</div>
+            <button class="btn" style="margin-top:12px">Add to countdown</button>
+          </form>
+        </div>
+
+        <h2>Calendar</h2>
+        <div class="card cal" data-role="cal"></div>`;
 
       $("[data-role=hours]", out).onchange = (e) => { store.set("targetHours", Number(e.target.value)); draw(); };
 
@@ -310,10 +335,303 @@
         tick();
         timer = setInterval(tick, 1000);
       }
+
+      // ---- events
+      const events = store.get("events", []);
+      const saveEvents = () => store.set("events", events.sort((a, b) => a.date.localeCompare(b.date)));
+      const parse = (iso) => { const [y, m, d] = iso.split("-").map(Number); return { y, m, d }; };
+      const iso = (d) => `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
+      const todayIso = iso(today);
+      const evForm = $("[data-role=event-form]", out);
+      evForm.date.min = todayIso;
+      if (picked) evForm.date.value = picked;
+
+      const drawEvents = () => {
+        clearInterval(evTimer);
+        const upcoming = events.filter((e) => e.date >= todayIso);
+        const past = events.filter((e) => e.date < todayIso);
+        const nextEv = upcoming[0];
+        const box = $("[data-role=next-event]", out);
+        if (nextEv) {
+          const at = zoned(parse(nextEv.date), 0, 0, city.tz);
+          box.innerHTML = `<div class="card next-event"><span class="eyebrow">Next up</span>
+            <h3>${esc(nextEv.icon)} ${esc(nextEv.name)}</h3>
+            <p class="muted small" style="margin:0">${fmtDate(parse(nextEv.date), { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
+            <div class="countdown" data-role="ev-ticker"></div></div>`;
+          const t = $("[data-role=ev-ticker]", box);
+          const tick = () => {
+            const left = Math.max(0, at - Date.now());
+            if (left === 0) { t.innerHTML = `<p class="today-msg">It's today! 🎉</p>`; clearInterval(evTimer); return; }
+            t.innerHTML = [["days", Math.floor(left / DAY)], ["hours", Math.floor(left / HOUR) % 24], ["minutes", Math.floor(left / MIN) % 60], ["seconds", Math.floor(left / 1000) % 60]]
+              .map(([l, v]) => `<div><b>${String(v).padStart(2, "0")}</b><span>${l}</span></div>`).join("");
+          };
+          tick(); evTimer = setInterval(tick, 1000);
+        } else {
+          box.innerHTML = `<div class="note-empty">Nothing on the countdown yet. What are you looking forward to?</div>`;
+        }
+        $("[data-role=events]", out).innerHTML = [...upcoming.slice(1), ...past].map((e) => {
+          const n = daysBetween(today, parse(e.date));
+          const when = n === 0 ? "today" : n > 0 ? `in ${n} day${n === 1 ? "" : "s"}` : `${-n} day${n === -1 ? "" : "s"} ago`;
+          return `<li class="card ${n < 0 ? "past" : ""}"><span class="ev-icon">${esc(e.icon)}</span>
+            <span class="ev-text"><strong>${esc(e.name)}</strong><span class="muted small">${fmtDate(parse(e.date), { weekday: "short", month: "short", day: "numeric" })} · ${when}</span></span>
+            <button type="button" class="link" data-del="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">Remove</button></li>`;
+        }).join("");
+        out.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
+          const i = events.findIndex((e) => e.id === b.dataset.del);
+          if (i >= 0) events.splice(i, 1);
+          saveEvents(); drawEvents(); drawCal();
+        }));
+      };
+
+      evForm.querySelectorAll(".chip").forEach((c) => (c.onclick = () => {
+        evForm.name.value = c.dataset.name;
+        evForm.icon.value = c.dataset.icon;
+        if (c.dataset.name === "First day of spring" && !evForm.date.value) {
+          const spring = city.lat >= 0 ? { m: 3, d: 20 } : { m: 9, d: 22 };
+          const y = today.m > spring.m || (today.m === spring.m && today.d > spring.d) ? today.y + 1 : today.y;
+          evForm.date.value = iso({ y, ...spring });
+        }
+        evForm.date.focus();
+      }));
+      evForm.onsubmit = (e) => {
+        e.preventDefault();
+        events.push({ id: String(Date.now()), name: evForm.name.value.trim(), date: evForm.date.value, icon: evForm.icon.value });
+        saveEvents();
+        picked = null;
+        evForm.reset();
+        drawEvents(); drawCal();
+      };
+
+      // ---- calendar
+      const dec = Sun.daylightOn({ y: today.y, m: 12, d: 21 }, city.lat, city.lon);
+      const jun = Sun.daylightOn({ y: today.y, m: 6, d: 21 }, city.lat, city.lon);
+      const minL = Math.min(dec, jun), maxL = Math.max(dec, jun);
+      const turnIso = next ? iso(Sun.localDate(city.tz, new Date(next))) : null;
+      const goalIso = reach && reach.days > 0 ? iso(reach.date) : null;
+
+      const drawCal = () => {
+        const cal = $("[data-role=cal]", out);
+        const first = { y: view.y, m: view.m, d: 1 };
+        const startDow = dateObj(first).getUTCDay();
+        const daysIn = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate();
+        const title = dateObj(first).toLocaleDateString([], { month: "long", year: "numeric", timeZone: "UTC" });
+        const dows = Array.from({ length: 7 }, (_, i) => dateObj({ y: 2023, m: 1, d: 1 + i }).toLocaleDateString([], { weekday: "short", timeZone: "UTC" }));
+        let cells = "";
+        for (let i = 0; i < startDow; i++) cells += `<div class="cal-cell empty"></div>`;
+        for (let d = 1; d <= daysIn; d++) {
+          const date = { y: view.y, m: view.m, d };
+          const key = iso(date);
+          const light = Sun.daylightOn(date, city.lat, city.lon);
+          const f = maxL > minL ? (light - minL) / (maxL - minL) : 0.5;
+          const evs = events.filter((e) => e.date === key);
+          const marks = [
+            key === turnIso ? `<span title="Days start getting longer">☀️</span>` : "",
+            key === goalIso ? `<span title="${hours}+ hours of daylight">🎯</span>` : "",
+            ...evs.map((e) => `<span title="${esc(e.name)}">${esc(e.icon)}</span>`),
+          ].join("");
+          const cls = ["cal-cell", key === todayIso ? "today" : "", key < todayIso ? "before" : "", key === picked ? "picked" : ""].join(" ");
+          cells += `<button type="button" class="${cls}" data-date="${key}" style="--light:${f.toFixed(2)}"
+            aria-label="${fmtDate(date, { weekday: "long", month: "long", day: "numeric" })}, ${fmtDur(light)} of daylight${evs.length ? ", " + evs.map((e) => esc(e.name)).join(", ") : ""}">
+            <span class="cal-day">${d}</span><span class="cal-light">${fmtDur(light).replace(" ", "")}</span><span class="cal-marks">${marks}</span></button>`;
+        }
+        cal.innerHTML = `
+          <div class="cal-head">
+            <button type="button" class="btn ghost small-btn" data-nav="-1" aria-label="Previous month">←</button>
+            <h3>${title}</h3>
+            <button type="button" class="btn ghost small-btn" data-nav="1" aria-label="Next month">→</button>
+            <button type="button" class="link" data-nav="0">Today</button>
+          </div>
+          <div class="cal-grid">${dows.map((d) => `<div class="cal-dow">${d}</div>`).join("")}${cells}</div>
+          <div class="legend"><span><i style="background:#26344a"></i>Shorter days</span><span><i style="background:#fbe3a1"></i>Longer days</span>
+            <span>☀️ Days start getting longer</span>${goalIso ? `<span>🎯 ${hours}+ hours of light</span>` : ""}<span>Tap a day to add something</span></div>
+          <p class="cal-detail small" data-role="detail"></p>`;
+        cal.querySelectorAll("[data-nav]").forEach((b) => (b.onclick = () => {
+          const k = Number(b.dataset.nav);
+          if (k === 0) view = { y: today.y, m: today.m };
+          else { const t = new Date(Date.UTC(view.y, view.m - 1 + k, 1)); view = { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1 }; }
+          drawCal();
+        }));
+        cal.querySelectorAll("[data-date]").forEach((b) => (b.onclick = () => {
+          picked = b.dataset.date;
+          const date = parse(picked);
+          const light = Sun.daylightOn(date, city.lat, city.lon);
+          const diff = light - todayLight;
+          const evs = events.filter((e) => e.date === picked);
+          cal.querySelectorAll(".picked").forEach((x) => x.classList.remove("picked"));
+          b.classList.add("picked");
+          $("[data-role=detail]", cal).innerHTML = `<strong>${fmtDate(date, { weekday: "long", month: "long", day: "numeric" })}:</strong>
+            ${fmtDur(light)} of daylight in ${esc(city.name)}${picked !== todayIso ? ` (${diff >= 0 ? "+" : "−"}${fmtDur(Math.abs(diff))} vs. today)` : ""}.
+            ${evs.length ? evs.map((e) => `${esc(e.icon)} ${esc(e.name)}`).join(", ") + "." : ""}`;
+          if (picked >= todayIso) { evForm.date.value = picked; evForm.name.focus({ preventScroll: true }); }
+        }));
+      };
+
+      drawEvents();
+      drawCal();
       setStatus(`Counting down for ${city.name}`);
     };
-    onLeave(() => clearInterval(timer));
+    onLeave(() => { clearInterval(timer); clearInterval(evTimer); });
     draw();
+  }
+
+  // ---------------------------------------------------------------- daylight planner (Go outside)
+  const PLAN_PRESETS = [
+    ["🚶", "Walk"], ["☕", "Coffee outside"], ["🏃", "Run"], ["🛒", "Errands on foot"],
+    ["📞", "Walk & call home"], ["🧘", "Stretch outside"], ["🐕", "Dog walk"], ["🍱", "Lunch outside"],
+  ];
+  const PLAN_COLORS = ["#2f7d57", "#e0795b", "#0f6e7a", "#9a5b07", "#6a5acd", "#c2185b"];
+  const hm = (m) => { const h = Math.floor(m / 60) % 24, mm = Math.round(m % 60); return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+
+  function daylightPlanner(box, city, s, busy, suggested, dayLabel) {
+    const midnight = zoned(s.date, 0, 0, city.tz);
+    const toMin = (ms) => Math.round((ms - midnight) / MIN);
+    // The span you can plan in: sunrise → sunset, or the brightest hours on polar days.
+    let lo, hi;
+    if (s.polar === "night") { lo = toMin(s.noon) - 120; hi = toMin(s.noon) + 120; }
+    else if (s.polar === "day") { lo = 6 * 60; hi = 22 * 60; }
+    else { lo = toMin(s.sunrise); hi = toMin(s.sunset); }
+    lo = Math.ceil(lo / 5) * 5; hi = Math.floor(hi / 5) * 5;
+    const span = Math.max(30, hi - lo);
+    const noonMin = toMin(s.noon);
+    const busyRange = busy.on ? busy.from.split(":").map(Number).reduce((h, m) => h * 60 + m) : null;
+    const busyEnd = busy.on ? busy.to.split(":").map(Number).reduce((h, m) => h * 60 + m) : null;
+    const overlapsBusy = (a) => busy.on && a.start < busyEnd && a.start + a.dur > busyRange;
+
+    let plan = store.get("plan", []);
+    let goal = store.get("planGoal", 30);
+    const save = () => store.set("plan", plan);
+    const clamp = (a) => {
+      a.dur = Math.max(5, Math.min(a.dur, span));
+      a.start = Math.max(lo, Math.min(a.start, hi - a.dur));
+      return a;
+    };
+    plan.forEach(clamp);
+
+    // Place a new activity in the brightest free spot: near noon, else right after/before busy hours.
+    function place(dur) {
+      const fits = (st) => st >= lo && st + dur <= hi && !overlapsBusy({ start: st, dur });
+      const candidates = [noonMin - dur / 2, busyEnd, busyRange - dur, lo, hi - dur].filter((x) => x != null).map((x) => Math.round(x / 5) * 5);
+      return candidates.find(fits) ?? Math.max(lo, Math.min(noonMin - dur / 2, hi - dur));
+    }
+
+    box.innerHTML = `
+      <section class="card planner">
+        <div class="planner-head">
+          <div>
+            <h3>Plan your daylight ${esc(dayLabel)}</h3>
+            <p class="muted small">Drag the sliders to choose when and how long. ${s.polar === "night" ? "No sunrise today, so this covers the brightest twilight hours." : `Light from ${hm(lo)} to ${hm(hi)}.`}</p>
+          </div>
+          <label class="goal">Daily goal
+            <input type="range" min="10" max="120" step="5" value="${goal}" data-role="goal" aria-label="Daily goal in minutes">
+            <output data-role="goal-out">${goal} min</output>
+          </label>
+        </div>
+        <div class="plan-progress"><div class="plan-progress-fill" data-role="fill"></div></div>
+        <p class="plan-summary" data-role="summary"></p>
+
+        <div class="plan-track" data-role="track" aria-hidden="true"></div>
+        <div class="daybar-scale" data-role="scale"></div>
+
+        <ul class="plan-list" data-role="list"></ul>
+
+        <div class="plan-add">
+          <span class="muted small">Add:</span>
+          ${PLAN_PRESETS.map(([i, n]) => `<button type="button" class="chip" data-icon="${i}" data-name="${esc(n)}">${i} ${esc(n)}</button>`).join("")}
+        </div>
+        <form class="row plan-custom" data-role="custom">
+          <input type="text" name="name" maxlength="40" placeholder="Something else, e.g. Feed the ducks" aria-label="Custom activity">
+          <button class="btn ghost">Add</button>
+          ${suggested ? `<button type="button" class="btn ghost" data-role="suggest">Add the suggested walk</button>` : ""}
+          <button type="button" class="link" data-role="clear">Clear plan</button>
+        </form>
+      </section>`;
+
+    const list = $("[data-role=list]", box), track = $("[data-role=track]", box);
+    const pct = (m) => ((m - lo) / span) * 100;
+
+    $("[data-role=scale]", box).innerHTML = [0, 0.25, 0.5, 0.75, 1].map((f) => `<span>${hm(lo + f * span)}</span>`).join("");
+
+    function refresh() {
+      // Timeline: busy hours, solar noon, activities.
+      let html = "";
+      if (busy.on && busyEnd > lo && busyRange < hi) {
+        const a = Math.max(lo, busyRange), b = Math.min(hi, busyEnd);
+        html += `<div class="plan-busy" style="left:${pct(a)}%;width:${pct(b) - pct(a)}%"><span>busy</span></div>`;
+      }
+      if (noonMin > lo && noonMin < hi) html += `<div class="plan-noon" style="left:${pct(noonMin)}%"><span>noon light</span></div>`;
+      const nowMin = toMin(Date.now());
+      if (nowMin > lo && nowMin < hi) html += `<div class="plan-now" style="left:${pct(nowMin)}%"></div>`;
+      plan.forEach((a, i) => {
+        html += `<div class="plan-block" style="left:${pct(a.start)}%;width:${(a.dur / span) * 100}%;--c:${PLAN_COLORS[i % PLAN_COLORS.length]}" title="${esc(a.name)}">${a.icon}</div>`;
+      });
+      track.innerHTML = html;
+
+      // Rows: labels and warnings.
+      plan.forEach((a, i) => {
+        const row = list.children[i];
+        if (!row) return;
+        $("[data-role=when]", row).textContent = `${hm(a.start)} – ${hm(a.start + a.dur)}`;
+        $("[data-role=len]", row).textContent = fmtDur(a.dur * MIN);
+        $("[data-role=warn]", row).textContent = overlapsBusy(a) ? "Overlaps your busy hours" : "";
+        const st = $("[data-role=start]", row);
+        st.max = hi - a.dur; st.value = a.start;
+      });
+
+      // Summary: total minutes outside (overlaps between activities counted once).
+      const mins = new Set();
+      plan.forEach((a) => { for (let m = a.start; m < a.start + a.dur; m++) mins.add(m); });
+      const total = mins.size;
+      const share = Math.round((total / span) * 100);
+      $("[data-role=fill]", box).style.width = Math.min(100, (total / goal) * 100) + "%";
+      $("[data-role=fill]", box).classList.toggle("done", total >= goal);
+      $("[data-role=summary]", box).innerHTML = !plan.length
+        ? `Nothing planned yet. Add something below. Even one 15-minute walk counts.`
+        : total >= goal
+          ? `<strong>${fmtDur(total * MIN)} outside</strong>, ${share}% of ${dayLabel}'s light. You've hit your ${goal}-minute goal. 🌤️`
+          : `<strong>${fmtDur(total * MIN)} outside</strong>, ${share}% of ${dayLabel}'s light. ${goal - total} more minutes to reach your goal.`;
+    }
+
+    function build() {
+      list.innerHTML = plan.map((a, i) => `
+        <li class="plan-row" style="--c:${PLAN_COLORS[i % PLAN_COLORS.length]}">
+          <div class="plan-name"><span class="dot"></span>${a.icon} ${esc(a.name)}
+            <button type="button" class="link" data-del="${i}" aria-label="Remove ${esc(a.name)}">Remove</button></div>
+          <label class="plan-slider"><span>Start <b data-role="when"></b></span>
+            <input type="range" data-role="start" min="${lo}" max="${hi - a.dur}" step="5" value="${a.start}" aria-label="Start time for ${esc(a.name)}"></label>
+          <label class="plan-slider"><span>Length <b data-role="len"></b></span>
+            <input type="range" data-role="dur" min="5" max="${Math.min(180, span)}" step="5" value="${a.dur}" aria-label="Length of ${esc(a.name)} in minutes"></label>
+          <span class="plan-warn" data-role="warn"></span>
+        </li>`).join("");
+      list.querySelectorAll(".plan-row").forEach((row, i) => {
+        $("[data-role=start]", row).oninput = (e) => { plan[i].start = Number(e.target.value); clamp(plan[i]); refresh(); save(); };
+        $("[data-role=dur]", row).oninput = (e) => { plan[i].dur = Number(e.target.value); clamp(plan[i]); refresh(); save(); };
+      });
+      list.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { plan.splice(Number(b.dataset.del), 1); save(); build(); }));
+      refresh();
+    }
+
+    const add = (icon, name, dur = 30, start) => {
+      plan.push(clamp({ icon, name, dur, start: start ?? place(Math.min(dur, span)) }));
+      save(); build();
+    };
+    box.querySelectorAll(".chip").forEach((c) => (c.onclick = () =>
+      add(c.dataset.icon, c.dataset.name, c.dataset.name === "Coffee outside" ? 15 : c.dataset.name === "Run" ? 40 : 30)));
+    const custom = $("[data-role=custom]", box);
+    custom.onsubmit = (e) => {
+      e.preventDefault();
+      const name = custom.name.value.trim();
+      if (!name) return;
+      add("✨", name); custom.reset();
+    };
+    const sug = $("[data-role=suggest]", box);
+    if (sug) sug.onclick = () => add("🚶", "Suggested walk", Math.round((suggested[1] - suggested[0]) / MIN / 5) * 5, toMin(suggested[0]));
+    $("[data-role=clear]", box).onclick = () => { plan = []; save(); build(); };
+    $("[data-role=goal]", box).oninput = (e) => {
+      goal = Number(e.target.value); store.set("planGoal", goal);
+      $("[data-role=goal-out]", box).textContent = `${goal} min`;
+      refresh();
+    };
+    build();
   }
 
   function renderOutside(el) {
@@ -387,6 +705,8 @@
           </div>
         </form>
 
+        <div data-role="planner"></div>
+
         <h2>Make it easier to go</h2>
         <ul class="ticks">
           ${morning}
@@ -401,6 +721,7 @@
         store.set("busy", { on: form.on.checked, from: form.from.value || "09:00", to: form.to.value || "17:00" });
         draw();
       };
+      daylightPlanner($("[data-role=planner]", out), city, s, busy, windows[0], dayLabel);
       setStatus(`Suggested walk for ${city.name}`);
     };
     draw();

@@ -3,12 +3,12 @@
 A simple website for anyone who is homesick through the winter: tools to follow the light where you live,
 stay close to family back home, and find community nearby.
 
-Pages:
+The top menu groups the pages into dropdowns (Daylight, Stay connected). Pages:
 
 - **Home**: the current time and live weather in the city you're from, and private notes about the things you miss.
 - **Daylight**: today's sunrise, sunset and total daylight where you live, and whether days are getting longer.
-- **Brighter days**: a countdown to the solstice and to the day daylight reaches a goal number of hours.
-- **Go outside**: the best time for a walk in daylight, fitted around your busy hours.
+- **Brighter days**: a countdown to the solstice and to the day daylight reaches a goal number of hours, your own countdowns to events you're looking forward to, and a month calendar showing daylight, the solstice and your events.
+- **Go outside**: the best time for a walk in daylight, fitted around your busy hours, and a daylight planner with sliders for when and how long each outdoor activity is, against a daily goal.
 - **Call home**: compare your time with family so you know when to call.
 - **Food & home**: a recipe box for dishes from home, and other ways to bring food, music and routines with you.
 - **Community**: search links for winter activities nearby and for people from your home country or culture.

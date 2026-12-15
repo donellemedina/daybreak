@@ -722,7 +722,6 @@
         }
       }
 
-      const morning = s.sunrise ? `<li>${icon("sunrise")}<span><strong>Morning light</strong> (${fmtTime(s.sunrise + 15 * MIN, city.tz)}–${fmtTime(s.sunrise + 75 * MIN, city.tz)}) helps set your body clock and makes it easier to sleep at night. Coffee outside counts.</span></li>` : "";
       out.innerHTML = `
         ${advice}
         ${daybar(city, s.date, s, windows)}
@@ -739,16 +738,7 @@
           </div>
         </form>
 
-        <div data-role="planner"></div>
-
-        <h2>Make it easier to go</h2>
-        <ul class="icon-list">
-          ${morning}
-          <li>${icon("footprints")}<span>Leave shoes, coat and gloves by the door the night before.</span></li>
-          <li>${icon("phone")}<span>Pair it with a call home — check <a href="#/call">Call home</a> to see who's awake.</span></li>
-          <li>${icon("users")}<span>Invite someone new. A walk is one of the easiest low-pressure ways to make a friend.</span></li>
-          <li>${icon("headphones")}<span>Save a playlist from home for walks (ideas on <a href="#/food">Food &amp; home</a>).</span></li>
-        </ul>`;
+        <div data-role="planner"></div>`;
 
       const form = $("[data-role=busy]", out);
       form.onchange = () => {

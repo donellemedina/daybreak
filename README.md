@@ -10,7 +10,7 @@ The top menu groups the pages into dropdowns (Daylight, Stay connected). Pages:
 - **Brighter days**: your own countdowns to events you're looking forward to on a full-width green calendar with handwritten event names, icon stickers and a daylight bar on each day, then countdowns to the solstice and to the day daylight reaches a goal number of hours.
 - **Go outside**: the best time for a walk in daylight, fitted around your busy hours, and a daylight planner with sliders for when and how long each outdoor activity is, against a daily goal.
 - **Call home**: compare your time with family so you know when to call.
-- **Food & home**: a recipe box for dishes from home, and other ways to bring food, music and routines with you.
+- **Food & home**: a family cookbook: flip through your recipes as an open book with ribbon bookmarks, and write new ones on a blank lined page. Plus other ways to bring food, music and routines with you.
 - **Community**: search links for winter activities nearby and for people from your home country or culture.
 - **Support**: when to talk to a doctor or counselor, plus crisis lines such as 988.
 

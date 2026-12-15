@@ -309,18 +309,95 @@ button.link:hover { color: var(--melon); }
 }
 
 /* ---------- Food ---------- */
-.pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-.pills button {
-  font: inherit; font-size: 14.5px; font-weight: 600; padding: 8px 18px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer;
+
+/* ---------- Food: family cookbook ---------- */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cookbook { --paper: #fffaf0; --rule: #e3cfa9; position: relative; margin-top: 28px; }
+
+/* Ribbon bookmarks peeking out above the book */
+.book-tabs { display: flex; gap: 6px; padding: 10px 36px 0; overflow-x: auto; position: relative; z-index: 0; scrollbar-width: thin; }
+.book-tabs button {
+  flex: 0 0 auto; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: inherit; font-family: var(--script); font-size: 1.3rem; font-weight: 700; line-height: 1;
+  padding: 10px 16px 18px; margin-bottom: -10px; border: none; border-radius: 10px 10px 0 0; cursor: pointer;
+  background: var(--lavender); color: var(--ink); transform: translateY(6px); transition: transform 0.15s;
 }
-.pills button:hover { border-color: var(--ink); }
-.pills button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-#recipe-card h3 { font-size: 1.6rem; letter-spacing: -0.03em; }
-.cols { display: grid; grid-template-columns: 1fr 1.6fr; gap: 36px; margin-top: 8px; }
-.cols ul, .cols ol { padding-left: 20px; margin: 8px 0 0; }
-.cols li { margin: 6px 0; }
-.cols ol li::marker { color: var(--melon); font-weight: 800; }
+.book-tabs button:nth-child(4n+2) { background: var(--peach-deep); }
+.book-tabs button:nth-child(4n+3) { background: var(--blue); }
+.book-tabs button:nth-child(4n+4) { background: #e7b8bc; }
+.book-tabs button:hover { transform: translateY(0); }
+.book-tabs button[aria-selected="true"] { transform: translateY(-4px); background: var(--tomato); color: #fff; }
+.book-tabs button.tab-new { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--ink); border: 2px dashed var(--peach-deep); border-bottom: none; }
+.book-tabs button.tab-new[aria-selected="true"] { background: var(--tomato); border-color: var(--tomato); color: #fff; }
+
+/* The open book: a red cloth cover with two cream pages and a spine */
+.book {
+  position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr;
+  padding: 12px; border-radius: 14px; background: var(--melon);
+  box-shadow: 0 2px 0 #8c2f3a, 0 30px 50px -28px rgba(36, 34, 28, 0.6);
+}
+.book::after { /* stitched spine */
+  content: ""; position: absolute; top: 12px; bottom: 12px; left: 50%; width: 2px; margin-left: -1px;
+  background: repeating-linear-gradient(var(--rule) 0 6px, transparent 6px 12px); opacity: 0.8;
+}
+.book-page {
+  position: relative; min-height: 480px; padding: 40px 44px 56px; background: var(--paper); color: var(--ink);
+  /* stacked page edges */
+  box-shadow: 0 1px 0 #f1e4cc, 0 3px 0 var(--paper), 0 4px 0 #e9dcc2, 0 6px 0 var(--paper), 0 7px 0 #e2d3b6;
+}
+.book-page.left { border-radius: 8px 2px 2px 8px; background: linear-gradient(to left, rgba(91, 79, 31, 0.13), transparent 44px), var(--paper); }
+.book-page.right { border-radius: 2px 8px 8px 2px; background: linear-gradient(to right, rgba(91, 79, 31, 0.13), transparent 44px), var(--paper); }
+.page-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mustard); margin: 0 0 10px; }
+.recipe-title, .book .title-input {
+  font-family: var(--script); font-weight: 700; font-size: clamp(2.2rem, 4vw, 3rem); line-height: 1.02; letter-spacing: 0;
+  color: var(--tomato); margin: 0;
+}
+.kitchen { display: block; font-family: var(--script); font-size: 1.45rem; font-weight: 600; color: var(--lavender-dark); margin: 6px 0 0; }
+.ornament { display: flex; align-items: center; gap: 12px; color: var(--peach-deep); margin: 18px 0 20px; }
+.ornament::before, .ornament::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+.page-head-label {
+  display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px;
+  font-family: var(--display); font-size: 1.05rem; text-transform: uppercase; color: var(--melon);
+}
+.page-head-label small { font-family: var(--font); font-size: 12px; text-transform: none; color: var(--muted); font-weight: 500; }
+.page-no { position: absolute; bottom: 20px; font-family: var(--script); font-size: 1.2rem; color: var(--muted); }
+.left .page-no { left: 44px; }
+.right .page-no { right: 44px; }
+
+/* Lined paper */
+.ingredients, .method { margin: 0; padding: 0; list-style: none; font-size: 15.5px; line-height: 2rem; }
+.ingredients li, .method li { border-bottom: 1px solid var(--rule); }
+.ingredients li { padding-left: 24px; position: relative; }
+.ingredients li::before { content: ""; position: absolute; left: 3px; top: 0.75rem; width: 9px; height: 9px; border: 2px solid var(--tomato); border-radius: 50%; }
+.method { counter-reset: step; }
+.method li { counter-increment: step; display: flex; gap: 12px; padding: 4px 0; line-height: 1.6; }
+.method li::before {
+  content: counter(step); flex: 0 0 auto; font-family: var(--script); font-size: 1.7rem; font-weight: 700; line-height: 1;
+  color: var(--lavender-dark); width: 22px; text-align: center; margin-top: 2px;
+}
+.tear { margin-top: 18px; }
+
+/* Writing on the blank page */
+.book .hand-input, .book .lined {
+  width: 100%; border: none; border-radius: 0; background: transparent; padding: 0; box-shadow: none;
+  font-family: var(--script); font-weight: 600; color: var(--ink);
+}
+.book .hand-input { border-bottom: 1.5px dashed var(--peach-deep); }
+.book .title-input { padding-bottom: 4px; }
+.book .kitchen .hand-input { display: inline-block; width: auto; min-width: 0; max-width: 60%; font-size: 1.45rem; color: var(--lavender-dark); margin-left: 4px; }
+.book .lined {
+  display: block; resize: vertical; font-size: 1.45rem; line-height: 2rem;
+  background: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--rule) calc(2rem - 1px) 2rem); background-attachment: local;
+}
+.hand-input::placeholder, .lined::placeholder { color: #b9ab90; opacity: 1; }
+.book .hand-input:focus, .book .lined:focus { background-color: transparent; box-shadow: none; border-color: var(--tomato); }
+.book .lined:focus { background: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--peach-deep) calc(2rem - 1px) 2rem); background-attachment: local; }
+.book .btn .ico { margin-right: 2px; }
+
+.book-nav { display: flex; justify-content: space-between; margin-top: 18px; padding: 0 6px; }
+.book-nav .link { display: inline-flex; align-items: center; gap: 6px; font-family: var(--script); font-size: 1.35rem; font-weight: 700; text-decoration: none; color: var(--melon-dark); }
+.book-nav .link:disabled { opacity: 0.3; cursor: default; }
+.tips-card { margin-top: 40px; }
 
 /* ---------- Support ---------- */
 .hotline { display: flex; flex-direction: column; gap: 4px; }
@@ -618,10 +695,6 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 4px rgba(184, 62, 75, 0.18
 .icon-pick label:has(input:focus-visible) { outline: 3px solid var(--lavender-dark); outline-offset: 2px; }
 
 /* Lists and headings with icons */
-.icon-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
-.icon-list li { display: flex; gap: 14px; align-items: flex-start; }
-.icon-list li > .ico { width: 36px; height: 36px; padding: 8px; border-radius: 50%; background: var(--peach); color: var(--tomato-dark); margin-top: -4px; }
-.icon-list li:nth-child(even) > .ico { background: var(--lavender-soft); color: var(--lavender-dark); }
 .icon-head { display: flex; align-items: center; gap: 8px; }
 .icon-head .ico { color: var(--tomato); }
 
@@ -661,6 +734,11 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 4px rgba(184, 62, 75, 0.18
   .site-nav.open { background: var(--lavender-soft); border-radius: var(--radius); padding: 6px; }
   .fresh-grid { grid-template-columns: minmax(0, 1fr); }
   .side-by-side { grid-template-columns: minmax(0, 1fr); }
+  .book { grid-template-columns: minmax(0, 1fr); }
+  .book::after { display: none; }
+  .book-page { min-height: 0; }
+  .book-page.left { border-radius: 8px 8px 2px 2px; background: linear-gradient(to top, rgba(91, 79, 31, 0.12), transparent 30px), var(--paper); }
+  .book-page.right { border-radius: 2px 2px 8px 8px; background: linear-gradient(to bottom, rgba(91, 79, 31, 0.12), transparent 30px), var(--paper); }
   .header-inner { flex-wrap: wrap; height: auto; padding-top: 12px; padding-bottom: 12px; gap: 12px; }
   .menu-toggle { order: 3; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
   .brand { margin-right: auto; }
@@ -689,6 +767,11 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 4px rgba(184, 62, 75, 0.18
   body { font-size: 16px; }
   .container { padding: 0 18px; }
   .page-body { padding-top: 32px; padding-bottom: 64px; }
+  .book { padding: 8px; }
+  .book-page { padding: 28px 22px 52px; }
+  .left .page-no { left: 22px; }
+  .right .page-no { right: 22px; }
+  .book-tabs { padding: 10px 12px 0; }
   .stat-grid { gap: 10px; }
   .stat-grid .stat .value { font-size: 1.5rem; white-space: nowrap; }
   .bleed { margin-top: 48px; padding-top: 52px; padding-bottom: 56px; }
@@ -700,7 +783,6 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 4px rgba(184, 62, 75, 0.18
   .card { padding: 20px; }
   .tile { min-height: 0; }
   .city-bar { border-radius: var(--radius); }
-  .cols { grid-template-columns: 1fr; gap: 12px; }
   .hours { gap: 1px; }
   .hours div { font-size: 8px; }
   .countdown div { min-width: 70px; padding: 12px 10px 10px; }

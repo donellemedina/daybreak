@@ -1,4 +1,6 @@
-Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+Manrope: Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+Bowlby One: Copyright (c) 2011 by Vernon Adams (vern@newtypography.co.uk)
+Caveat: Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

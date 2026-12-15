@@ -633,15 +633,15 @@
           <div class="slide-points">
             <div class="point">
               <p class="point-label">The problem</p>
-              <p class="point-text">Winter far from home is lonely: short, dark days, family asleep in another time zone, and no one nearby yet.</p>
+              <p class="point-text">Homesickness can affect anyone; making it hard for anyone to be focused or find joy in their everyday. Often, when people experience homesickness, they may look forward to a phone call or the next trip home, but often don’t realize the best way to counteract the feeling.</p>
             </div>
             <div class="point">
               <p class="point-label">How I found it</p>
-              <p class="point-text">Friends who moved for school stopped going outside before dark, missed calls home, and didn't know where to meet people.</p>
+              <p class="point-text">I first encountered this problem last year, when I first left home for school. I had never really experienced true seasons and found it hard to interact with some of my peers during Freshman year. Finding resources and being able to keep in touch with more minute aspects of home were exactly what I needed to feel more at ease as I was away from home.</p>
             </div>
             <div class="point">
               <p class="point-label">What "fixed" looks like</p>
-              <p class="point-text">Someone far from home can see the light coming back, call family at a good time, and find people nearby, all in one place.</p>
+              <p class="point-text">“Fixed” looks like finding choices and options around you, being able to create habits and routines in new environments, and gaining knowledge about your surroundings.</p>
             </div>
           </div>
           <div class="slide-cards">
@@ -654,7 +654,7 @@
             <a class="slide-card takeaways" href="#/takeaways">
               <span class="slide-kicker">Card 2 · wrap-up</span>
               <span class="slide-title">Takeaways ${Icons.icon("arrow-right")}</span>
-              <span class="slide-sub">What I learned, and what was hardest.</span>
+              <span class="slide-sub">What I learned while making Daybreak.</span>
             </a>
           </div>
         </div>
@@ -666,24 +666,8 @@
       <div class="slide-inner">
         ${slideHead()}
         <h2 class="slide-section">Takeaways</h2>
-        <div class="slide-grid even">
-          <div class="takeaway-card learned">
-            <p class="point-label">What I learned</p>
-            <ul class="takeaway-list">
-              <li>Small tools beat big promises. Each page does one clear thing.</li>
-              <li>Sunrise and sunset can be worked out right in the browser, no outside service needed.</li>
-              <li>Design for every screen: phones, tablets and big monitors.</li>
-              <li>Personal things like recipes and photos can stay private, saved only in the visitor's browser.</li>
-            </ul>
-          </div>
-          <div class="takeaway-card hardest">
-            <p class="point-label">What was hardest</p>
-            <ul class="takeaway-list">
-              <li>Time zones: daylight saving and half-hour offsets make "when should I call?" tricky.</li>
-              <li>Keeping a fun, colorful look easy to read for everyone.</li>
-              <li>Deciding what to cut so each page stays focused.</li>
-            </ul>
-          </div>
+        <div class="takeaway-card single">
+          <p class="takeaway-text">One major takeaway from this project was exploring what made homesickness so jarring to me. Combining Claude with GitHub to create the different aspects and details of my website was a fun challenge, as I needed to determine and communicate exactly what I wanted. Going page by page was the easiest method to really perfect what I wanted to see. If a certain page or detail on a page didn’t look the way I wanted it to, it took more learning and workshopping to make a finished product.</p>
         </div>
         <nav class="slide-nav" aria-label="Presentation">
           <a class="btn lavender" href="#/">${Icons.icon("arrow-left")} Back to the start</a>

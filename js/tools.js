@@ -240,7 +240,7 @@
         <p class="muted small">Today in ${esc(city.name)}: ${fmtDate(t.date, { weekday: "long", month: "long", day: "numeric" })}</p>
         ${stats}
         ${daybar(city, t.date, t)}
-        <div class="legend"><span><i style="background:#ffe8a3"></i>Daylight</span><span><i style="background:#2f2a3a"></i>Dark</span><span><i style="background:#c4453c"></i>Now</span></div>
+        <div class="legend"><span><i class="lg-light"></i>Daylight</span><span><i class="lg-dark"></i>Dark</span><span><i class="lg-now"></i>Now</span></div>
         ${trend}
         <h2>The week ahead</h2>
         <div class="card"><ul class="clean">${week}</ul></div>
@@ -442,7 +442,7 @@
             <button type="button" class="link" data-nav="0">Today</button>
           </div>
           <div class="cal-grid">${dows.map((d) => `<div class="cal-dow">${d}</div>`).join("")}${cells}</div>
-          <div class="legend"><span><i style="background:#26344a"></i>Shorter days</span><span><i style="background:#fbe3a1"></i>Longer days</span>
+          <div class="legend"><span><i class="lg-short"></i>Shorter days</span><span><i class="lg-long"></i>Longer days</span>
             <span>☀️ Days start getting longer</span>${goalIso ? `<span>🎯 ${hours}+ hours of light</span>` : ""}<span>Tap a day to add something</span></div>
           <p class="cal-detail small" data-role="detail"></p>`;
         cal.querySelectorAll("[data-nav]").forEach((b) => (b.onclick = () => {
@@ -479,7 +479,7 @@
     ["🚶", "Walk"], ["☕", "Coffee outside"], ["🏃", "Run"], ["🛒", "Errands on foot"],
     ["📞", "Walk & call home"], ["🧘", "Stretch outside"], ["🐕", "Dog walk"], ["🍱", "Lunch outside"],
   ];
-  const PLAN_COLORS = ["#2f7d57", "#e0795b", "#0f6e7a", "#9a5b07", "#6a5acd", "#c2185b"];
+  const PLAN_COLORS = ["#b83e4b", "#736428", "#55635e", "#c98a2e", "#8c2f3a", "#93a29d"];
   const hm = (m) => { const h = Math.floor(m / 60) % 24, mm = Math.round(m % 60); return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
   function daylightPlanner(box, city, s, busy, suggested, dayLabel) {
@@ -692,7 +692,7 @@
       out.innerHTML = `
         ${advice}
         ${daybar(city, s.date, s, windows)}
-        <div class="legend"><span><i style="background:#ffe8a3"></i>Daylight</span><span><i style="background:#3c9a6b"></i>Suggested walk</span><span><i style="background:#c4453c"></i>Now</span></div>
+        <div class="legend"><span><i class="lg-light"></i>Daylight</span><span><i class="lg-walk"></i>Suggested walk</span><span><i class="lg-now"></i>Now</span></div>
         ${free.length > 1 ? `<p class="small muted">Other free daylight: ${free.map(([a, b]) => `${fmtTime(a, city.tz)}–${fmtTime(b, city.tz)}`).join(", ")}</p>` : ""}
 
         <form class="card" data-role="busy" style="margin-top:20px">

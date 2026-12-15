@@ -17,3 +17,6 @@ The top menu groups the pages into dropdowns (Daylight, Stay connected). Pages:
 Open `index.html` in a browser. The site needs no build step or server.
 Live weather and city search use the free Open-Meteo APIs. Sun times are calculated in the browser.
 Notes, recipes and settings are saved in your browser's `localStorage`, so only you can see them.
+
+The theme uses four colors: peach-yellow `#f7dcad`, watermelon red `#b83e4b`, mustard green `#736428` and morning blue `#93a29d`.
+The font is Manrope, stored in `fonts/` under the SIL Open Font License (`fonts/OFL.txt`), so the site makes no font requests to other servers.

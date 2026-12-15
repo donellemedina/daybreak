@@ -268,32 +268,6 @@
     return m ? { type: m[1].toLowerCase(), id: m[2] } : null;
   }
 
-  // Apple Music and Apple Podcasts links embed from the matching embed.* host with the same path.
-  function appleItem(input) {
-    let url;
-    try { url = new URL(input.trim()); } catch { return null; }
-    const host = url.hostname.toLowerCase().match(/^(?:embed\.)?(music|podcasts)\.apple\.com$/);
-    if (!host) return null;
-    const m = url.pathname.match(/^\/([a-z]{2})\/(playlist|album|song|station|artist|music-video|podcast)\/(?:[^/?#]+\/)?((?:pl|ra)\.[\w-]+|id\d+|\d+)\/?$/i);
-    if (!m) return null;
-    const song = url.searchParams.get("i");
-    const single = m[2].toLowerCase() === "song" || (song && /^\d+$/.test(song));
-    const src = `https://embed.${host[1]}.apple.com${url.pathname.replace(/\/$/, "")}${single && song ? `?i=${song}` : ""}`;
-    return { service: "apple", type: m[2].toLowerCase(), src, height: single ? 175 : 450 };
-  }
-
-  // One player for either service. Older saved items are Spotify ({ type, id }).
-  function playerFrame(m) {
-    const name = esc(m.label || m.type);
-    if (m.service === "apple") {
-      return `<iframe title="Apple Music player: ${name}" src="${esc(m.src)}" height="${Number(m.height) || 450}" loading="lazy"
-        allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
-        sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"></iframe>`;
-    }
-    return `<iframe title="Spotify player: ${name}" src="https://open.spotify.com/embed/${esc(m.type)}/${esc(m.id)}?utm_source=generator"
-      height="${m.type === "track" || m.type === "episode" ? 152 : 352}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
-  }
-
   // Photos are kept on this device in IndexedDB (too big for localStorage).
   const photoDB = (() => {
     let opening;
@@ -337,15 +311,15 @@
       <section class="mixtape">
         <div class="section-head">
           <h2>Songs <span class="script">from</span> home</h2>
-          <p class="muted small">Works with Spotify and Apple Music: playlists, albums, songs and podcasts.</p>
+          <p class="muted small">Works with Spotify playlists, albums, songs and podcasts.</p>
         </div>
         <form class="card connect-card" id="music-form">
           <span class="connect-icon">${Icons.icon("music")}</span>
           <div class="connect-fields">
-            <label class="field">Spotify or Apple Music link
-              <input type="text" name="url" inputmode="url" autocomplete="off" required placeholder="Paste a playlist link"></label>
+            <label class="field">Spotify link
+              <input type="text" name="url" inputmode="url" autocomplete="off" required placeholder="https://open.spotify.com/playlist/…"></label>
             <label class="field">Call it <input type="text" name="label" maxlength="50" placeholder="Sunday mornings at home"></label>
-            <p class="small muted connect-help">Open the playlist in Spotify or Apple Music, choose <strong>Share → Copy link</strong>, then paste it here.</p>
+            <p class="small muted connect-help">In Spotify, open the playlist and choose <strong>Share → Copy link</strong>, then paste it here.</p>
             <p class="error" id="music-error" role="alert"></p>
           </div>
           <button class="btn">${Icons.icon("link")} Connect</button>
@@ -385,7 +359,8 @@
         <div class="player">
           <div class="player-label"><span class="tape-label">${esc(m.label || "Songs from home")}</span>
             <button type="button" class="link" data-del="${i}" aria-label="Remove ${esc(m.label || "this player")}">Remove</button></div>
-          ${playerFrame(m)}
+          <iframe title="Spotify player: ${esc(m.label || m.type)}" src="https://open.spotify.com/embed/${m.type}/${m.id}?utm_source=generator"
+            height="${m.type === "track" ? 152 : 352}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
         </div>`).join("");
       players.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
         music.splice(Number(b.dataset.del), 1); store.set("music", music); drawMusic();
@@ -393,14 +368,11 @@
     };
     mform.onsubmit = (e) => {
       e.preventDefault();
-      const raw = mform.url.value;
-      const item = spotifyItem(raw) || appleItem(raw);
+      const item = spotifyItem(mform.url.value);
       if (!item) {
-        merr.textContent = /spotify\.link|spoti\.fi/i.test(raw)
+        merr.textContent = /spotify\.link|spoti\.fi/i.test(mform.url.value)
           ? "That's a short link. Open it in your browser first, then copy the open.spotify.com address."
-          : /apple\.com/i.test(raw)
-            ? "That Apple link isn't a playlist, album, song or podcast. Open the playlist in Apple Music and use Share → Copy link."
-            : "That doesn't look like a Spotify or Apple Music link. It should start with https://open.spotify.com/ or https://music.apple.com/";
+          : "That doesn't look like a Spotify link. It should start with https://open.spotify.com/";
         return;
       }
       merr.textContent = "";
@@ -544,7 +516,7 @@
     { id: "outside", icon: "footprints", title: "Go outside", render: tool(D.renderOutside), blurb: "The best time for a walk in natural light, and sliders to plan how you'll spend today's daylight." },
     { id: "call", icon: "phone", title: "Call home", render: tool(D.renderTimezones), blurb: "Compare your time with family back home so you know when to call." },
     { id: "food", icon: "cooking-pot", title: "Food & home", render: renderFood, blurb: "Keep your family's recipes in a cookbook, with tips for recreating dishes from home." },
-    { id: "memories", icon: "headphones", title: "Music & photos", render: renderMemories, blurb: "Play your Spotify or Apple Music playlists from home and keep a wall of your favorite photos." },
+    { id: "memories", icon: "headphones", title: "Music & photos", render: renderMemories, blurb: "Play your Spotify playlists from home and keep a wall of your favorite photos." },
     { id: "community", icon: "users", title: "Community", render: tool(D.renderCommunity), blurb: "Winter activities and groups near you, plus people from your home country or culture." },
     { id: "support", icon: "heart-handshake", title: "Support", render: renderSupport, blurb: "When to talk to a doctor or counselor, plus crisis lines like 988." },
   ];

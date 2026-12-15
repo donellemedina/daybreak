@@ -302,7 +302,8 @@
   }
 
   function renderMemories(el) {
-    const music = store.get("music", []);
+    // Spotify only: drop any non-Spotify players saved by an earlier version.
+    const music = store.get("music", []).filter((m) => !m.service && m.id);
     el.innerHTML = `
       <p class="eyebrow">Sights &amp; sounds of home</p>
       <h1>Bring home a little closer</h1>

@@ -515,7 +515,7 @@
   const tool = (render) => (el) => { cleanup = D.mount(render, el); };
 
   const PAGES = [
-    { id: "", icon: "house", title: "Home", render: renderHome },
+    { id: "home", icon: "house", title: "Home", render: renderHome },
     { id: "daylight", icon: "sun", title: "Daylight", render: tool(D.renderDaylight), blurb: "Today's sunrise, sunset and total daylight where you live, and whether days are getting longer." },
     { id: "countdown", icon: "hourglass", title: "Brighter days", render: tool(D.renderCountdown), blurb: "Count down to the solstice, to longer days, and to the things you're looking forward to, on a daylight calendar." },
     { id: "outside", icon: "footprints", title: "Go outside", render: tool(D.renderOutside), blurb: "The best time for a walk in natural light, and sliders to plan how you'll spend today's daylight." },
@@ -533,7 +533,7 @@
 
   // Top menu: plain links plus dropdown groups.
   const NAV = [
-    { page: "" },
+    { page: "home" },
     { label: "Daylight", ids: ["daylight", "countdown", "outside"] },
     { label: "Stay connected", ids: ["call", "community", "food", "memories"] },
     { page: "support" },
@@ -615,24 +615,124 @@
     head.appendChild(deco);
   }
 
+  // ---------------------------------------------------------------- presentation slides
+  // The opening slide and the takeaways slide. Edit the text here.
+  const PRESENTER = "Donelle Medina";
+  const COURSE = "BMIS 235 · Final Project";
+  const slideHead = () => `
+    <header class="slide-head">
+      <h1 class="slide-name">${esc(PRESENTER)}</h1>
+      <p class="slide-course">${esc(COURSE)}</p>
+    </header>`;
+
+  function renderOpening(el) {
+    el.innerHTML = `
+      <div class="slide-inner">
+        ${slideHead()}
+        <div class="slide-grid">
+          <div class="slide-points">
+            <div class="point">
+              <p class="point-label">The problem</p>
+              <p class="point-text">Winter far from home is lonely: short, dark days, family asleep in another time zone, and no one nearby yet.</p>
+            </div>
+            <div class="point">
+              <p class="point-label">How I found it</p>
+              <p class="point-text">Friends who moved for school stopped going outside before dark, missed calls home, and didn't know where to meet people.</p>
+            </div>
+            <div class="point">
+              <p class="point-label">What "fixed" looks like</p>
+              <p class="point-text">Someone far from home can see the light coming back, call family at a good time, and find people nearby, all in one place.</p>
+            </div>
+          </div>
+          <div class="slide-cards">
+            <a class="slide-card solution" href="#/home">
+              <span class="slide-tape" aria-hidden="true"></span>
+              <span class="slide-kicker">Card 1 · live demo</span>
+              <span class="slide-title">The solution ${Icons.icon("arrow-right")}</span>
+              <span class="slide-sub">Opens Daybreak, the live site: daylight, calls home, recipes, music and community.</span>
+            </a>
+            <a class="slide-card takeaways" href="#/takeaways">
+              <span class="slide-kicker">Card 2 · wrap-up</span>
+              <span class="slide-title">Takeaways ${Icons.icon("arrow-right")}</span>
+              <span class="slide-sub">What I learned, and what was hardest.</span>
+            </a>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderTakeaways(el) {
+    el.innerHTML = `
+      <div class="slide-inner">
+        ${slideHead()}
+        <h2 class="slide-section">Takeaways</h2>
+        <div class="slide-grid even">
+          <div class="takeaway-card learned">
+            <p class="point-label">What I learned</p>
+            <ul class="takeaway-list">
+              <li>Small tools beat big promises. Each page does one clear thing.</li>
+              <li>Sunrise and sunset can be worked out right in the browser, no outside service needed.</li>
+              <li>Design for every screen: phones, tablets and big monitors.</li>
+              <li>Personal things like recipes and photos can stay private, saved only in the visitor's browser.</li>
+            </ul>
+          </div>
+          <div class="takeaway-card hardest">
+            <p class="point-label">What was hardest</p>
+            <ul class="takeaway-list">
+              <li>Time zones: daylight saving and half-hour offsets make "when should I call?" tricky.</li>
+              <li>Keeping a fun, colorful look easy to read for everyone.</li>
+              <li>Deciding what to cut so each page stays focused.</li>
+            </ul>
+          </div>
+        </div>
+        <nav class="slide-nav" aria-label="Presentation">
+          <a class="btn lavender" href="#/">${Icons.icon("arrow-left")} Back to the start</a>
+          <a class="btn" href="#/home">Open Daybreak ${Icons.icon("arrow-right")}</a>
+        </nav>
+      </div>`;
+  }
+
+  const SLIDES = {
+    "": { title: `${PRESENTER} — ${COURSE}`, render: renderOpening },
+    takeaways: { title: `Takeaways — ${PRESENTER}`, render: renderTakeaways },
+  };
+  const slideBox = $("#slide");
+
   function route() {
     const id = location.hash.replace(/^#\/?/, "");
-    const page = PAGES.find((p) => p.id === id) || PAGES[0];
     cleanup(); cleanup = () => {};
+    // Presentation slides take over the whole screen (no site header or footer).
+    const slide = SLIDES[id];
+    document.body.classList.toggle("slide-mode", !!slide);
+    if (slide) {
+      head.innerHTML = ""; body.innerHTML = "";
+      slideBox.innerHTML = ""; slide.render(slideBox);
+      document.title = slide.title;
+      window.scrollTo(0, 0);
+      return;
+    }
+    slideBox.innerHTML = "";
+    const page = PAGES.find((p) => p.id === id) || byId("home");
     head.innerHTML = ""; body.innerHTML = "";
     const el = document.createElement("div");
     el.className = "page-wrap";
     body.appendChild(el);
     page.render(el);
     liftHeading(el, page);
-    head.parentElement.classList.toggle("is-home", !page.id);
+    head.parentElement.classList.toggle("is-home", page.id === "home");
     setMenu(false);
-    document.title = page.id ? `${page.title} — Daybreak` : "Daybreak — for anyone far from home this winter";
+    document.title = page.id !== "home" ? `${page.title} — Daybreak` : "Daybreak — for anyone far from home this winter";
     document.querySelectorAll("#site-nav a").forEach((a) => a.setAttribute("aria-current", a.dataset.id === page.id ? "page" : "false"));
     groups.forEach((g) => g.classList.toggle("current", !!g.querySelector(`a[data-id="${page.id}"]`)));
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
+  // "Skip to content" moves focus instead of changing the URL (which the router would treat as a page).
+  $(".skip").onclick = (e) => {
+    e.preventDefault();
+    const target = document.body.classList.contains("slide-mode") ? $("#slide") : $("#main");
+    target.setAttribute("tabindex", "-1"); target.focus();
+  };
 
   // ---------------------------------------------------------------- footer name
   const first = ["Ava", "Liam", "Maya", "Noah", "Zara", "Elijah", "Iris", "Kai", "Luna", "Theo", "Nora", "Felix", "Amara", "Mateo", "Priya", "Omar"];

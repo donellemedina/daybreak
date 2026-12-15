@@ -6,8 +6,8 @@ stay close to family back home, and find community nearby.
 The top menu groups the pages into dropdowns (Daylight, Stay connected). Pages:
 
 - **Home**: the current time and live weather in the city you're from, and private notes about the things you miss.
-- **Daylight**: today's sunrise, sunset and total daylight where you live, and whether days are getting longer.
-- **Brighter days**: a countdown to the solstice and to the day daylight reaches a goal number of hours, your own countdowns to events you're looking forward to, and a full-width green calendar with handwritten event names, emoji stickers and a daylight bar on each day.
+- **Daylight**: today's sunrise, sunset and total daylight where you live, and whether days are getting longer, with the week ahead in a drop-down.
+- **Brighter days**: your own countdowns to events you're looking forward to on a full-width green calendar with handwritten event names, icon stickers and a daylight bar on each day, then countdowns to the solstice and to the day daylight reaches a goal number of hours.
 - **Go outside**: the best time for a walk in daylight, fitted around your busy hours, and a daylight planner with sliders for when and how long each outdoor activity is, against a daily goal.
 - **Call home**: compare your time with family so you know when to call.
 - **Food & home**: a recipe box for dishes from home, and other ways to bring food, music and routines with you.
@@ -20,4 +20,4 @@ Notes, recipes and settings are saved in your browser's `localStorage`, so only 
 
 The playful scrapbook theme is built on four colors: peach-yellow `#f7dcad`, watermelon red `#b83e4b`, mustard green `#736428` and morning blue `#93a29d`, with tomato `#d4441a`, lavender `#bcb0f2` and forest green `#2e3b24` for headlines, pills and the calendar.
 Fonts are Bowlby One (headlines), Caveat (handwriting) and Manrope (text), stored in `fonts/` under the SIL Open Font License (`fonts/OFL.txt`), so the site makes no font requests to other servers.
-The scrolling banner stops when your system asks for reduced motion.
+Icons are from [Lucide](https://lucide.dev) (ISC license), stored in `js/icons.js`.

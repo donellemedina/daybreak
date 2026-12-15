@@ -12,6 +12,7 @@
     },
     set(key, value) { try { localStorage.setItem("daybreak:" + key, JSON.stringify(value)); } catch { /* private mode */ } },
   };
+  const icon = (...a) => window.Icons.icon(...a);
   const search = (q) => "https://www.google.com/search?q=" + encodeURIComponent(q);
   const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 
@@ -99,7 +100,7 @@
     const city = getCity();
     el.innerHTML = `
       <div class="city-bar">
-        <div class="current">📍 ${esc(city.name)} <small>${esc(city.country || "")} · ${esc(city.tz)}</small></div>
+        <div class="current">${icon("map-pin", "ico-inline")} ${esc(city.name)} <small>${esc(city.country || "")} · ${esc(city.tz)}</small></div>
         <button class="btn ghost" data-act="change">Change city</button>
       </div>
       <form class="card hidden" data-role="finder" style="margin:-10px 0 22px">
@@ -210,7 +211,7 @@
 
       let trend;
       if (growing) {
-        trend = `<div class="callout green"><p><strong>Days are getting longer. ☀️</strong> You gained ${fmtDiff(delta)} of daylight since yesterday.</p>
+        trend = `<div class="callout green"><p><strong>Days are getting longer.</strong> You gained ${fmtDiff(delta)} of daylight since yesterday.</p>
           ${turn.date ? `<p>They'll keep growing until around ${fmtDate(turn.date, { month: "long", day: "numeric" })}.</p>` : ""}</div>`;
       } else {
         const when = bright.next ? new Date(bright.next).toLocaleDateString([], { timeZone: city.tz, month: "long", day: "numeric" }) : turn.date && fmtDate(turn.date, { month: "long", day: "numeric" });
@@ -225,7 +226,7 @@
           : "The sun doesn't set here today (midnight sun)."}</p></div>`;
       } else {
         stats = `
-          <div class="grid">
+          <div class="grid stat-grid">
             <div class="card stat"><div class="label">Sunrise</div><div class="value">${fmtTime(t.sunrise, city.tz)}</div><div class="sub">yesterday ${fmtTime(y.sunrise, city.tz)}</div></div>
             <div class="card stat"><div class="label">Sunset</div><div class="value">${fmtTime(t.sunset, city.tz)}</div><div class="sub">yesterday ${fmtTime(y.sunset, city.tz)}</div></div>
             <div class="card stat"><div class="label">Total daylight</div><div class="value">${fmtDur(t.daylightMs)}</div><div class="sub">${delta >= 0 ? "+" : "−"}${fmtDiff(delta)} vs. yesterday</div></div>
@@ -237,21 +238,32 @@
         <li><span>${fmtDate(d.date)}</span><span class="muted">${d.sunrise ? fmtTime(d.sunrise, city.tz) + " – " + fmtTime(d.sunset, city.tz) : d.polar === "night" ? "no sunrise" : "no sunset"}</span><strong>${fmtDur(d.daylightMs)}</strong></li>`).join("");
 
       out.innerHTML = `
-        <p class="muted small">Today in ${esc(city.name)}: ${fmtDate(t.date, { weekday: "long", month: "long", day: "numeric" })}</p>
-        ${stats}
-        ${daybar(city, t.date, t)}
-        <div class="legend"><span><i class="lg-light"></i>Daylight</span><span><i class="lg-dark"></i>Dark</span><span><i class="lg-now"></i>Now</span></div>
-        ${trend}
-        <h2>The week ahead</h2>
-        <div class="card"><ul class="clean">${week}</ul></div>
+        <div class="side-by-side">
+          <div>
+            <p class="muted small" style="margin-top:0">Today in ${esc(city.name)}: ${fmtDate(t.date, { weekday: "long", month: "long", day: "numeric" })}</p>
+            ${stats}
+          </div>
+          <div>
+            <div class="card day-card">
+              <h3>Today's light</h3>
+              ${daybar(city, t.date, t)}
+              <div class="legend"><span><i class="lg-light"></i>Daylight</span><span><i class="lg-dark"></i>Dark</span><span><i class="lg-now"></i>Now</span></div>
+            </div>
+            ${trend}
+            <details class="drop">
+              <summary>The week ahead ${icon("chevron-down", "drop-caret")}</summary>
+              <ul class="clean small">${week}</ul>
+            </details>
+          </div>
+        </div>
         <p class="muted small">Times are calculated from your city's coordinates and are usually accurate to within a minute or two.</p>`;
       setStatus(`Daylight for ${city.name}`);
     };
     draw();
   }
 
-  const EVENT_ICONS = ["✈️", "🏡", "🎉", "🎂", "🌷", "🎄", "🧳", "💛", "🎶", "⚽", "🍽️", "📅"];
-  const EVENT_IDEAS = [["✈️", "Trip home"], ["🧳", "Visit from family"], ["🎉", "Holiday"], ["🎂", "Birthday"], ["🌷", "First day of spring"]];
+  const EVENT_ICONS = ["plane", "house", "party-popper", "cake", "flower-2", "tree-pine", "luggage", "heart", "music", "gift", "utensils", "calendar"];
+  const EVENT_IDEAS = [["plane", "Trip home"], ["luggage", "Visit from family"], ["party-popper", "Holiday"], ["cake", "Birthday"], ["flower-2", "First day of spring"]];
   function renderCountdown(el) {
     const target = store.get("targetHours", 10);
     el.innerHTML = `<div class="page"><p class="eyebrow">Countdown to brighter days</p><h1>The light is coming back.</h1><div data-role="city"></div><div data-role="out"></div></div>`;
@@ -280,32 +292,11 @@
       const opts = [8, 9, 10, 11, 12, 13, 14].map((h) => `<option value="${h}" ${h === hours ? "selected" : ""}>${h} hours</option>`).join("");
       let reachText;
       if (!reach) reachText = `<p>${esc(city.name)} doesn't reach ${hours} hours of daylight in the next year — try a lower goal.</p>`;
-      else if (reach.days === 0) reachText = `<p><strong>You're already there!</strong> ${esc(city.name)} has ${fmtDur(todayLight)} of daylight today. 🌞</p>`;
+      else if (reach.days === 0) reachText = `<p><strong>You're already there!</strong> ${esc(city.name)} has ${fmtDur(todayLight)} of daylight today.</p>`;
       else reachText = `<div class="stat"><div class="value">${reach.days} day${reach.days === 1 ? "" : "s"}</div>
           <div class="sub">until ${esc(city.name)} gets ${hours}+ hours of daylight on <strong>${fmtDate(reach.date, { weekday: "long", month: "long", day: "numeric" })}</strong>. Today: ${fmtDur(todayLight)}.</div></div>`;
 
       out.innerHTML = `
-        <div class="grid two bright-cards">
-          <div class="card sun-card">
-            <span class="card-sticker" aria-hidden="true">☀️</span>
-            <p class="script-label">${city.lat >= 0 ? "the shortest day" : "your shortest day"}</p>
-            <h3>${city.lat >= 0 ? "Winter solstice" : "June solstice"}</h3>
-            ${next ? `<p class="muted small" style="margin:0">${new Date(next).toLocaleString([], { timeZone: city.tz, weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })} in ${esc(city.name)}. After this, every day gets a little longer.</p>
-              <div class="countdown" data-role="ticker"></div>` : `<p>No upcoming solstice in our calendar.</p>`}
-          </div>
-          <div class="card goal-card">
-            <span class="card-sticker" aria-hidden="true">🎯</span>
-            <p class="script-label">your daylight goal</p>
-            <div class="row" style="align-items:center">
-              <h3 style="margin:0">Countdown to</h3>
-              <select data-role="hours" aria-label="Daylight goal">${opts}</select>
-            </div>
-            <div style="margin-top:12px">${reachText}</div>
-          </div>
-        </div>
-        ${gained}
-        <p class="muted small">Small wins count. Even a few extra minutes of light each day add up to over an hour within a month or two of the solstice.</p>
-
         <section class="bleed forest" aria-labelledby="fwd-title">
           <div class="fresh-grid">
             <div class="fresh-side">
@@ -322,14 +313,38 @@
                 <label class="field">What is it? <input type="text" name="name" maxlength="50" required placeholder="Flight home"></label>
                 <div class="row">
                   <label class="field" style="flex:1">Date <input type="date" name="date" required></label>
-                  <label class="field">Icon <select name="icon" aria-label="Icon">${EVENT_ICONS.map((i) => `<option>${i}</option>`).join("")}</select></label>
                 </div>
-                <div class="chips">${EVENT_IDEAS.map(([i, n]) => `<button type="button" class="chip" data-icon="${i}" data-name="${esc(n)}">${i} ${esc(n)}</button>`).join("")}</div>
+                <fieldset class="icon-pick"><legend>Icon</legend>
+                  ${EVENT_ICONS.map((i, k) => `<label title="${i.replace(/-\d$/, "").replace(/-/g, " ")}"><input type="radio" name="icon" value="${i}" ${k === 0 ? "checked" : ""}>${icon(i, "", i.replace(/-\d$/, "").replace(/-/g, " "))}</label>`).join("")}
+                </fieldset>
+                <div class="chips">${EVENT_IDEAS.map(([i, n]) => `<button type="button" class="chip" data-icon="${i}" data-name="${esc(n)}">${icon(i)} ${esc(n)}</button>`).join("")}</div>
                 <button class="btn" style="margin-top:14px">Add to countdown</button>
               </form>
             </div>
           </div>
-        </section>`;
+        </section>
+
+        <h2 class="after-bleed">The light is <span class="script">on its way</span></h2>
+        <div class="grid two bright-cards">
+          <div class="card sun-card">
+            <span class="card-sticker">${icon("sun")}</span>
+            <p class="script-label">${city.lat >= 0 ? "the shortest day" : "your shortest day"}</p>
+            <h3>${city.lat >= 0 ? "Winter solstice" : "June solstice"}</h3>
+            ${next ? `<p class="muted small" style="margin:0">${new Date(next).toLocaleString([], { timeZone: city.tz, weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })} in ${esc(city.name)}. After this, every day gets a little longer.</p>
+              <div class="countdown" data-role="ticker"></div>` : `<p>No upcoming solstice in our calendar.</p>`}
+          </div>
+          <div class="card goal-card">
+            <span class="card-sticker">${icon("target")}</span>
+            <p class="script-label">your daylight goal</p>
+            <div class="row" style="align-items:center">
+              <h3 style="margin:0">Countdown to</h3>
+              <select data-role="hours" aria-label="Daylight goal">${opts}</select>
+            </div>
+            <div style="margin-top:12px">${reachText}</div>
+          </div>
+        </div>
+        ${gained}
+        <p class="muted small">Small wins count. Even a few extra minutes of light each day add up to over an hour within a month or two of the solstice.</p>`;
 
       $("[data-role=jump]", out).onclick = () => {
         const f = $("[data-role=event-form]", out);
@@ -370,14 +385,14 @@
         if (nextEv) {
           const at = zoned(parse(nextEv.date), 0, 0, city.tz);
           box.innerHTML = `<div class="polaroid next-event">
-            <div class="polaroid-photo"><span class="tape" aria-hidden="true"></span><span class="polaroid-icon" aria-hidden="true">${esc(nextEv.icon)}</span><span class="polaroid-tag">Next up</span></div>
+            <div class="polaroid-photo"><span class="tape" aria-hidden="true"></span><span class="polaroid-icon">${icon(nextEv.icon)}</span><span class="polaroid-tag">Next up</span></div>
             <h3>${esc(nextEv.name)}</h3>
             <p class="small polaroid-date">${fmtDate(parse(nextEv.date), { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
             <div class="countdown mini" data-role="ev-ticker"></div></div>`;
           const t = $("[data-role=ev-ticker]", box);
           const tick = () => {
             const left = Math.max(0, at - Date.now());
-            if (left === 0) { t.innerHTML = `<p class="today-msg">It's today! 🎉</p>`; clearInterval(evTimer); return; }
+            if (left === 0) { t.innerHTML = `<p class="today-msg">It's today!</p>`; clearInterval(evTimer); return; }
             t.innerHTML = [["days", Math.floor(left / DAY)], ["hours", Math.floor(left / HOUR) % 24], ["minutes", Math.floor(left / MIN) % 60], ["seconds", Math.floor(left / 1000) % 60]]
               .map(([l, v]) => `<div><b>${String(v).padStart(2, "0")}</b><span>${l}</span></div>`).join("");
           };
@@ -388,7 +403,7 @@
         $("[data-role=events]", out).innerHTML = [...upcoming.slice(1), ...past].map((e) => {
           const n = daysBetween(today, parse(e.date));
           const when = n === 0 ? "today" : n > 0 ? `in ${n} day${n === 1 ? "" : "s"}` : `${-n} day${n === -1 ? "" : "s"} ago`;
-          return `<li class="${n < 0 ? "past" : ""}"><span class="ev-icon">${esc(e.icon)}</span>
+          return `<li class="${n < 0 ? "past" : ""}"><span class="ev-icon">${icon(e.icon)}</span>
             <span class="ev-text"><strong>${esc(e.name)}</strong><span class="small">${fmtDate(parse(e.date), { weekday: "short", month: "short", day: "numeric" })} · ${when}</span></span>
             <button type="button" class="link" data-del="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">Remove</button></li>`;
         }).join("");
@@ -401,7 +416,7 @@
 
       evForm.querySelectorAll(".chip").forEach((c) => (c.onclick = () => {
         evForm.name.value = c.dataset.name;
-        evForm.icon.value = c.dataset.icon;
+        evForm.icon.value = window.Icons.name(c.dataset.icon);
         if (c.dataset.name === "First day of spring" && !evForm.date.value) {
           const spring = city.lat >= 0 ? { m: 3, d: 20 } : { m: 9, d: 22 };
           const y = today.m > spring.m || (today.m === spring.m && today.d > spring.d) ? today.y + 1 : today.y;
@@ -441,11 +456,11 @@
           const f = maxL > minL ? (light - minL) / (maxL - minL) : 0.5;
           const evs = events.filter((e) => e.date === key);
           const items = [
-            ...(key === turnIso ? [["☀️", "Days get longer!"]] : []),
-            ...(key === goalIso ? [["🎯", `${hours}h of light`]] : []),
+            ...(key === turnIso ? [["sun", "Days get longer!"]] : []),
+            ...(key === goalIso ? [["target", `${hours}h of light`]] : []),
             ...evs.map((e) => [e.icon, e.name]),
           ];
-          const stickers = items.slice(0, 2).map(([i]) => `<span class="sticker">${esc(i)}</span>`).join("");
+          const stickers = items.slice(0, 2).map(([i]) => `<span class="sticker">${icon(i)}</span>`).join("");
           const names = items.map(([, n]) => `<span class="cal-ev">${esc(n)}</span>`).join("");
           const cls = ["cal-cell", key === todayIso ? "today" : "", key < todayIso ? "before" : "", key === picked ? "picked" : ""].join(" ");
           cells += `<button type="button" class="${cls}" data-date="${key}" style="--light:${f.toFixed(2)};--day:${(light / DAY).toFixed(3)}"
@@ -457,12 +472,12 @@
           <div class="cal-head">
             <h3>${title}</h3>
             <button type="button" class="link" data-nav="0">Today</button>
-            <button type="button" class="cal-arrow" data-nav="-1" aria-label="Previous month">←</button>
-            <button type="button" class="cal-arrow" data-nav="1" aria-label="Next month">→</button>
+            <button type="button" class="cal-arrow" data-nav="-1" aria-label="Previous month">${icon("arrow-left")}</button>
+            <button type="button" class="cal-arrow" data-nav="1" aria-label="Next month">${icon("arrow-right")}</button>
           </div>
           <div class="cal-grid">${dows.map((d) => `<div class="cal-dow">${d}</div>`).join("")}${cells}</div>
           <div class="legend"><span><i class="lg-sunbar"></i>Bar = hours of daylight</span>
-            <span>☀️ Days start getting longer</span>${goalIso ? `<span>🎯 ${hours}+ hours of light</span>` : ""}<span>Tap a day to add something</span></div>
+            <span>${icon("sun", "ico-inline")} Days start getting longer</span>${goalIso ? `<span>${icon("target", "ico-inline")} ${hours}+ hours of light</span>` : ""}<span>Tap a day to add something</span></div>
           <p class="cal-detail small" data-role="detail"></p>`;
         cal.querySelectorAll("[data-nav]").forEach((b) => (b.onclick = () => {
           const k = Number(b.dataset.nav);
@@ -480,7 +495,7 @@
           b.classList.add("picked");
           $("[data-role=detail]", cal).innerHTML = `<strong>${fmtDate(date, { weekday: "long", month: "long", day: "numeric" })}:</strong>
             ${fmtDur(light)} of daylight in ${esc(city.name)}${picked !== todayIso ? ` (${diff >= 0 ? "+" : "−"}${fmtDur(Math.abs(diff))} vs. today)` : ""}.
-            ${evs.length ? evs.map((e) => `${esc(e.icon)} ${esc(e.name)}`).join(", ") + "." : ""}`;
+            ${evs.length ? evs.map((e) => esc(e.name)).join(", ") + "." : ""}`;
           if (picked >= todayIso) { evForm.date.value = picked; evForm.name.focus({ preventScroll: true }); }
         }));
       };
@@ -495,8 +510,8 @@
 
   // ---------------------------------------------------------------- daylight planner (Go outside)
   const PLAN_PRESETS = [
-    ["🚶", "Walk"], ["☕", "Coffee outside"], ["🏃", "Run"], ["🛒", "Errands on foot"],
-    ["📞", "Walk & call home"], ["🧘", "Stretch outside"], ["🐕", "Dog walk"], ["🍱", "Lunch outside"],
+    ["footprints", "Walk"], ["coffee", "Coffee outside"], ["activity", "Run"], ["shopping-bag", "Errands on foot"],
+    ["phone", "Walk & call home"], ["person-standing", "Stretch outside"], ["dog", "Dog walk"], ["sandwich", "Lunch outside"],
   ];
   const PLAN_COLORS = ["#b83e4b", "#736428", "#55635e", "#c98a2e", "#8c2f3a", "#93a29d"];
   const hm = (m) => { const h = Math.floor(m / 60) % 24, mm = Math.round(m % 60); return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
@@ -555,7 +570,7 @@
 
         <div class="plan-add">
           <span class="muted small">Add:</span>
-          ${PLAN_PRESETS.map(([i, n]) => `<button type="button" class="chip" data-icon="${i}" data-name="${esc(n)}">${i} ${esc(n)}</button>`).join("")}
+          ${PLAN_PRESETS.map(([i, n]) => `<button type="button" class="chip" data-icon="${i}" data-name="${esc(n)}">${icon(i)} ${esc(n)}</button>`).join("")}
         </div>
         <form class="row plan-custom" data-role="custom">
           <input type="text" name="name" maxlength="40" placeholder="Something else, e.g. Feed the ducks" aria-label="Custom activity">
@@ -581,7 +596,7 @@
       const nowMin = toMin(Date.now());
       if (nowMin > lo && nowMin < hi) html += `<div class="plan-now" style="left:${pct(nowMin)}%"></div>`;
       plan.forEach((a, i) => {
-        html += `<div class="plan-block" style="left:${pct(a.start)}%;width:${(a.dur / span) * 100}%;--c:${PLAN_COLORS[i % PLAN_COLORS.length]}" title="${esc(a.name)}">${a.icon}</div>`;
+        html += `<div class="plan-block" style="left:${pct(a.start)}%;width:${(a.dur / span) * 100}%;--c:${PLAN_COLORS[i % PLAN_COLORS.length]}" title="${esc(a.name)}">${icon(a.icon)}</div>`;
       });
       track.innerHTML = html;
 
@@ -606,14 +621,14 @@
       $("[data-role=summary]", box).innerHTML = !plan.length
         ? `Nothing planned yet. Add something below. Even one 15-minute walk counts.`
         : total >= goal
-          ? `<strong>${fmtDur(total * MIN)} outside</strong>, ${share}% of ${dayLabel}'s light. You've hit your ${goal}-minute goal. 🌤️`
+          ? `<strong>${fmtDur(total * MIN)} outside</strong>, ${share}% of ${dayLabel}'s light. You've hit your ${goal}-minute goal.`
           : `<strong>${fmtDur(total * MIN)} outside</strong>, ${share}% of ${dayLabel}'s light. ${goal - total} more minutes to reach your goal.`;
     }
 
     function build() {
       list.innerHTML = plan.map((a, i) => `
         <li class="plan-row" style="--c:${PLAN_COLORS[i % PLAN_COLORS.length]}">
-          <div class="plan-name"><span class="dot"></span>${a.icon} ${esc(a.name)}
+          <div class="plan-name"><span class="dot"></span>${icon(a.icon, "ico-inline")} ${esc(a.name)}
             <button type="button" class="link" data-del="${i}" aria-label="Remove ${esc(a.name)}">Remove</button></div>
           <label class="plan-slider"><span>Start <b data-role="when"></b></span>
             <input type="range" data-role="start" min="${lo}" max="${hi - a.dur}" step="5" value="${a.start}" aria-label="Start time for ${esc(a.name)}"></label>
@@ -640,10 +655,10 @@
       e.preventDefault();
       const name = custom.name.value.trim();
       if (!name) return;
-      add("✨", name); custom.reset();
+      add("sparkles", name); custom.reset();
     };
     const sug = $("[data-role=suggest]", box);
-    if (sug) sug.onclick = () => add("🚶", "Suggested walk", Math.round((suggested[1] - suggested[0]) / MIN / 5) * 5, toMin(suggested[0]));
+    if (sug) sug.onclick = () => add("footprints", "Suggested walk", Math.round((suggested[1] - suggested[0]) / MIN / 5) * 5, toMin(suggested[0]));
     $("[data-role=clear]", box).onclick = () => { plan = []; save(); build(); };
     $("[data-role=goal]", box).oninput = (e) => {
       goal = Number(e.target.value); store.set("planGoal", goal);
@@ -707,7 +722,7 @@
         }
       }
 
-      const morning = s.sunrise ? `<li>☀️ <strong>Morning light</strong> (${fmtTime(s.sunrise + 15 * MIN, city.tz)}–${fmtTime(s.sunrise + 75 * MIN, city.tz)}) helps set your body clock and makes it easier to sleep at night. Coffee outside counts.</li>` : "";
+      const morning = s.sunrise ? `<li>${icon("sunrise")}<span><strong>Morning light</strong> (${fmtTime(s.sunrise + 15 * MIN, city.tz)}–${fmtTime(s.sunrise + 75 * MIN, city.tz)}) helps set your body clock and makes it easier to sleep at night. Coffee outside counts.</span></li>` : "";
       out.innerHTML = `
         ${advice}
         ${daybar(city, s.date, s, windows)}
@@ -727,12 +742,12 @@
         <div data-role="planner"></div>
 
         <h2>Make it easier to go</h2>
-        <ul class="ticks">
+        <ul class="icon-list">
           ${morning}
-          <li>👟 Leave shoes, coat and gloves by the door the night before.</li>
-          <li>📞 Pair it with a call home — check <a href="#/call">Call home</a> to see who's awake.</li>
-          <li>👯 Invite someone new. A walk is one of the easiest low-pressure ways to make a friend.</li>
-          <li>🎧 Save a playlist from home for walks (ideas on <a href="#/food">Food &amp; home</a>).</li>
+          <li>${icon("footprints")}<span>Leave shoes, coat and gloves by the door the night before.</span></li>
+          <li>${icon("phone")}<span>Pair it with a call home — check <a href="#/call">Call home</a> to see who's awake.</span></li>
+          <li>${icon("users")}<span>Invite someone new. A walk is one of the easiest low-pressure ways to make a friend.</span></li>
+          <li>${icon("headphones")}<span>Save a playlist from home for walks (ideas on <a href="#/food">Food &amp; home</a>).</span></li>
         </ul>`;
 
       const form = $("[data-role=busy]", out);
@@ -789,7 +804,7 @@
             <div class="buddy-times">
               <div><div class="muted small">You</div><div class="big">${fmtTime(now, you)}</div></div>
               <div><div class="muted small">${esc(b.name)}</div><div class="big">${fmtTime(now, b.tz)}</div>
-                <div class="small muted">${new Date(now).toLocaleDateString([], { timeZone: b.tz, weekday: "long" })} · ${diffText}${asleep ? " · probably asleep 😴" : ""}</div></div>
+                <div class="small muted">${new Date(now).toLocaleDateString([], { timeZone: b.tz, weekday: "long" })} · ${diffText}${asleep ? ` · ${icon("moon", "ico-inline")} probably asleep` : ""}</div></div>
             </div>
             ${nextGood === now ? `<div class="callout green" style="margin:10px 0"><p><strong>Now's a good time to call.</strong></p></div>`
               : nextGood ? `<div class="callout" style="margin:10px 0"><p>Next good time: <strong>${fmtTime(nextGood, you)}</strong> your time
@@ -891,8 +906,8 @@
       ] : [];
       out.innerHTML = `
         <div class="grid wide" style="margin-top:18px">
-          <div class="card"><h3>❄️ New communities near ${esc(city)}</h3><ul class="clean small">${newOnes.map((x) => link(...x)).join("")}</ul></div>
-          <div class="card"><h3>🏡 Communities that feel like home</h3>
+          <div class="card"><h3 class="icon-head">${icon("snowflake")} New communities near ${esc(city)}</h3><ul class="clean small">${newOnes.map((x) => link(...x)).join("")}</ul></div>
+          <div class="card"><h3 class="icon-head">${icon("house")} Communities that feel like home</h3>
             ${from ? `<ul class="clean small">${familiar.map((x) => link(...x)).join("")}</ul>`
               : `<p class="muted small">Tell us where you're from above and we'll point you to familiar faces, food and culture near you.</p>
                  <ul class="clean small">

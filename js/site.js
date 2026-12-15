@@ -72,7 +72,7 @@
         <div class="section-head"><h2>What's here</h2><p class="muted">Small things that help on short, gray days.</p></div>
         <div class="grid tiles">
           ${PAGES.filter((p) => p.blurb).map((p) => `
-            <a class="card tile" href="#/${p.id}"><span class="tile-icon" aria-hidden="true">${p.icon}</span>
+            <a class="card tile" href="#/${p.id}"><span class="tile-icon">${Icons.icon(p.icon)}</span>
               <h3>${esc(p.title)}</h3><p>${esc(p.blurb)}</p><span class="tile-more">Open <span aria-hidden="true">→</span></span></a>`).join("")}
         </div>
       </section>
@@ -298,14 +298,14 @@
   const tool = (render) => (el) => { cleanup = D.mount(render, el); };
 
   const PAGES = [
-    { id: "", icon: "🏡", title: "Home", render: renderHome },
-    { id: "daylight", icon: "☀️", title: "Daylight", render: tool(D.renderDaylight), blurb: "Today's sunrise, sunset and total daylight where you live, and whether days are getting longer." },
-    { id: "countdown", icon: "⏳", title: "Brighter days", render: tool(D.renderCountdown), blurb: "Count down to the solstice, to longer days, and to the things you're looking forward to, on a daylight calendar." },
-    { id: "outside", icon: "🚶", title: "Go outside", render: tool(D.renderOutside), blurb: "The best time for a walk in natural light, and sliders to plan how you'll spend today's daylight." },
-    { id: "call", icon: "📞", title: "Call home", render: tool(D.renderTimezones), blurb: "Compare your time with family back home so you know when to call." },
-    { id: "food", icon: "🍚", title: "Food & home", render: renderFood, blurb: "Save your family's recipes, and find other ways to bring food, music and routines from home." },
-    { id: "community", icon: "🤝", title: "Community", render: tool(D.renderCommunity), blurb: "Winter activities and groups near you, plus people from your home country or culture." },
-    { id: "support", icon: "💛", title: "Support", render: renderSupport, blurb: "When to talk to a doctor or counselor, plus crisis lines like 988." },
+    { id: "", icon: "house", title: "Home", render: renderHome },
+    { id: "daylight", icon: "sun", title: "Daylight", render: tool(D.renderDaylight), blurb: "Today's sunrise, sunset and total daylight where you live, and whether days are getting longer." },
+    { id: "countdown", icon: "hourglass", title: "Brighter days", render: tool(D.renderCountdown), blurb: "Count down to the solstice, to longer days, and to the things you're looking forward to, on a daylight calendar." },
+    { id: "outside", icon: "footprints", title: "Go outside", render: tool(D.renderOutside), blurb: "The best time for a walk in natural light, and sliders to plan how you'll spend today's daylight." },
+    { id: "call", icon: "phone", title: "Call home", render: tool(D.renderTimezones), blurb: "Compare your time with family back home so you know when to call." },
+    { id: "food", icon: "cooking-pot", title: "Food & home", render: renderFood, blurb: "Save your family's recipes, and find other ways to bring food, music and routines from home." },
+    { id: "community", icon: "users", title: "Community", render: tool(D.renderCommunity), blurb: "Winter activities and groups near you, plus people from your home country or culture." },
+    { id: "support", icon: "heart-handshake", title: "Support", render: renderSupport, blurb: "When to talk to a doctor or counselor, plus crisis lines like 988." },
   ];
 
   // ---------------------------------------------------------------- router
@@ -327,7 +327,7 @@
       <button type="button" class="nav-group-btn" aria-expanded="false" aria-controls="menu-${gi}">${esc(n.label)} <span class="caret" aria-hidden="true">▾</span></button>
       <div class="dropdown" id="menu-${gi}" role="menu">
         ${n.ids.map(byId).map((p) => `<a role="menuitem" href="#/${p.id}" data-id="${p.id}">
-          <span class="dd-icon" aria-hidden="true">${p.icon}</span>
+          <span class="dd-icon">${Icons.icon(p.icon)}</span>
           <span><span class="dd-title">${esc(p.title)}</span><span class="dd-blurb">${esc(p.blurb)}</span></span></a>`).join("")}
       </div></div>`;
   }).join("");
@@ -392,7 +392,7 @@
     const deco = document.createElement("div");
     deco.className = "head-stickers";
     deco.setAttribute("aria-hidden", "true");
-    deco.innerHTML = `<span class="stamp"><span>${page.icon}</span><small>Daybreak</small></span>
+    deco.innerHTML = `<span class="stamp"><span>${Icons.icon(page.icon)}</span><small>Daybreak</small></span>
       <span class="sticker-note">${STICKER_NOTES[page.id] || "hello!"}</span><span class="sticker-star">✺</span>`;
     head.appendChild(deco);
   }

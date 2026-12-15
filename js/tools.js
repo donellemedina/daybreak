@@ -931,6 +931,17 @@
       </form>
       <div data-role="out"></div></div>`;
     const out = $("[data-role=out]", el);
+    // [id, label, icon, map search]
+    const PLACES = [
+      ["coffee", "Coffee shops", "coffee", "coffee shops"],
+      ["library", "Libraries", "book-open", "public library"],
+      ["center", "Community centers", "landmark", "community center"],
+      ["park", "Parks", "tree-pine", "parks"],
+      ["books", "Bookstores", "store", "bookstores"],
+      ["games", "Game cafes", "dices", "board game cafe"],
+      ["market", "Markets", "shopping-bag", "farmers market"],
+      ["gym", "Climbing & gyms", "activity", "climbing gym OR rec center"],
+    ];
     const draw = () => {
       const city = prefs.city.trim() || getCity().name;
       const link = (q, label, note) => `<li><a href="${search(q)}" target="_blank" rel="noopener">${esc(label)}</a>${note ? `<span class="muted small">${esc(note)}</span>` : ""}</li>`;
@@ -960,7 +971,22 @@
           [`volunteer opportunities ${city}`, "Volunteer", "helping others is a fast way to belong"],
         ]],
       ];
+      const spot = PLACES.find((x) => x[0] === prefs.place) || PLACES[0];
       out.innerHTML = `
+        <section class="card map-card" aria-labelledby="map-title">
+          <span class="card-sticker">${icon("map")}</span>
+          <div class="map-side">
+            <p class="script-label">Places to just show up</p>
+            <h2 id="map-title">Around <span class="script">${esc(city)}</span></h2>
+            <p>Coffee shops, libraries and community spaces are easy places to be around people, no sign-up needed. Pick one to see it on the map.</p>
+            <fieldset class="map-picks"><legend class="sr">Show on the map</legend>
+              ${PLACES.map(([id, label, ic]) => `<label class="chip"><input type="radio" name="place" value="${id}"${id === spot[0] ? " checked" : ""}>${icon(ic)}${esc(label)}</label>`).join("")}
+            </fieldset>
+            <a class="map-open" data-role="map-open" target="_blank" rel="noopener">${icon("external-link")} <span>Open in Google Maps</span></a>
+            <p class="muted small">The map is loaded from Google Maps.</p>
+          </div>
+          <div class="map-frame"><iframe data-role="map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+        </section>
         <h2>New communities near <span class="script">${esc(city)}</span></h2>
         <div class="grid two finder-grid">
           ${GROUPS.map(([ic, title, sub, links]) => `
@@ -973,6 +999,19 @@
         </div>
         <p class="muted small">Links open a web search in a new tab. Check dates and details with the organizer.</p>
         <div class="callout dusk"><p>Feeling nervous is normal. Most people at newcomer events are hoping someone talks to them, too.</p></div>`;
+      const frame = $("[data-role=map]", out), open = $("[data-role=map-open]", out);
+      const showPlace = () => {
+        const [, label, , q] = PLACES.find((x) => x[0] === prefs.place) || PLACES[0];
+        const where = `${q} near ${city}`;
+        frame.src = `https://maps.google.com/maps?q=${encodeURIComponent(where)}&output=embed`;
+        frame.title = `Map of ${label.toLowerCase()} near ${city}`;
+        open.href = `https://www.google.com/maps/search/${encodeURIComponent(where)}`;
+        $("span", open).textContent = `Open ${label.toLowerCase()} in Google Maps`;
+      };
+      $(".map-picks", out).onchange = (e) => {
+        prefs.place = e.target.value; store.set("community", prefs); showPlace();
+      };
+      showPlace();
       setStatus(`Community ideas for ${city}`);
     };
     const form = $("[data-role=form]", el);

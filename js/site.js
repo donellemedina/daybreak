@@ -161,30 +161,22 @@
       <h1>Bring home with you</h1>
       <p class="lead">Familiar food, music and small routines can make a new place feel less foreign. Pick one thing to try this week.</p>
 
-      <h2>Your recipe box</h2>
-      <p class="muted">Save the dishes you grew up with, so they're here whenever you need them. Saved in this browser only.</p>
-      <div class="pills" id="recipe-tabs" role="tablist" aria-label="Your recipes"></div>
-      <article id="recipe-card"></article>
+      <h2>Your <span class="script">family</span> cookbook</h2>
+      <p class="muted">Write down the dishes you grew up with, so they're here whenever you need them. Saved in this browser only.</p>
+      <div class="cookbook">
+        <div class="book-tabs" id="recipe-tabs" role="tablist" aria-label="Your recipes"></div>
+        <div id="recipe-card"></div>
+      </div>
 
-      <div class="grid wide" style="margin-top:24px;align-items:start">
-        <form class="card" id="recipe-form">
-          <h3>Add a recipe from home</h3>
-          <label class="field">Dish <input type="text" name="title" maxlength="60" required placeholder="Grandma's Sunday soup"></label>
-          <label class="field">Whose recipe? <input type="text" name="from" maxlength="40" placeholder="My grandma"></label>
-          <label class="field">Ingredients (one per line) <textarea name="ingredients" rows="4" maxlength="1200" required></textarea></label>
-          <label class="field">Steps (one per line) <textarea name="steps" rows="4" maxlength="2000" required></textarea></label>
-          <button class="btn" style="margin-top:12px">Save recipe</button>
-        </form>
-        <div class="card">
-          <h3>Recreating a dish from home</h3>
-          <ul class="ticks">
-            <li><strong>Ask the cook.</strong> Call whoever made it best and cook it together over video. Write it down as you go.</li>
-            <li><strong>Find the ingredients.</strong> International grocery stores and online shops carry a lot. Ask in local groups from your home country.</li>
-            <li><strong>Substitute without guilt.</strong> Close enough still tastes like home.</li>
-            <li><strong>Share it.</strong> Cook for a new friend. Food is an easy way to tell someone where you're from.</li>
-          </ul>
-          <p><a href="${search("international grocery store near me")}" target="_blank" rel="noopener">Find international grocery stores near you</a></p>
-        </div>
+      <div class="card tips-card">
+        <h3 class="icon-head">${Icons.icon("cooking-pot")} Recreating a dish from home</h3>
+        <ul class="ticks">
+          <li><strong>Ask the cook.</strong> Call whoever made it best and cook it together over video. Write it down as you go.</li>
+          <li><strong>Find the ingredients.</strong> International grocery stores and online shops carry a lot. Ask in local groups from your home country.</li>
+          <li><strong>Substitute without guilt.</strong> Close enough still tastes like home.</li>
+          <li><strong>Share it.</strong> Cook for a new friend. Food is an easy way to tell someone where you're from.</li>
+        </ul>
+        <p><a href="${search("international grocery store near me")}" target="_blank" rel="noopener">Find international grocery stores near you</a></p>
       </div>
 
       <h2>More ways to bring home here</h2>
@@ -208,39 +200,76 @@
       </div>`;
 
     const tabs = $("#recipe-tabs", el), card = $("#recipe-card", el);
-    const draw = () => {
-      if (!mine.length) {
-        tabs.innerHTML = "";
-        card.className = "note-empty";
-        card.innerHTML = "No recipes yet. Add the first one below, maybe the dish you miss most.";
-        return;
-      }
-      current = Math.min(current, mine.length - 1);
-      tabs.innerHTML = mine.map((r, i) => `<button role="tab" aria-selected="${i === current}" data-i="${i}">${esc(r.title)}</button>`).join("");
+    const lines = (v) => v.split("\n").map((x) => x.trim()).filter(Boolean);
+    const pageNo = (n) => `<span class="page-no" aria-hidden="true">${n}</span>`;
+    // current === mine.length is the blank "new recipe" page at the back of the book.
+    const draw = (focus) => {
+      current = Math.max(0, Math.min(current, mine.length));
+      tabs.innerHTML = mine.map((r, i) => `<button role="tab" aria-selected="${i === current}" data-i="${i}">${esc(r.title)}</button>`).join("")
+        + `<button role="tab" class="tab-new" aria-selected="${current === mine.length}" data-i="${mine.length}">${Icons.icon("sparkles")} Add a recipe</button>`;
       tabs.querySelectorAll("button").forEach((b) => (b.onclick = () => { current = Number(b.dataset.i); draw(); }));
-      const r = mine[current];
-      card.className = "card";
-      card.innerHTML = `
-        <h3>${esc(r.title)}</h3>
-        <p class="muted small">${esc(r.meta || "")}</p>
-        <div class="cols">
-          <div><strong>Ingredients</strong><ul>${r.ingredients.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-          <div><strong>Steps</strong><ol>${r.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>
-        </div>
-        <button class="link" data-act="del">Delete this recipe</button>`;
-      $("[data-act=del]", card).onclick = () => { mine.splice(current, 1); store.set("recipes", mine); draw(); };
-    };
-    const form = $("#recipe-form", el);
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      const lines = (v) => v.split("\n").map((x) => x.trim()).filter(Boolean);
-      const from = form.from.value.trim();
-      mine.push({ title: form.title.value.trim(), meta: from ? `From ${from}` : "From home", ingredients: lines(form.ingredients.value), steps: lines(form.steps.value) });
-      store.set("recipes", mine);
-      current = mine.length - 1;
-      form.reset();
-      draw();
-      card.scrollIntoView({ block: "center" });
+      const nav = `<div class="book-nav">
+          <button type="button" class="link" data-go="-1" ${current === 0 ? "disabled" : ""}>${Icons.icon("arrow-left")} Previous page</button>
+          <button type="button" class="link" data-go="1" ${current === mine.length ? "disabled" : ""}>Next page ${Icons.icon("arrow-right")}</button>
+        </div>`;
+
+      if (current === mine.length) {
+        card.innerHTML = `
+          <form class="book" id="recipe-form" aria-label="Add a recipe">
+            <div class="book-page left">
+              <p class="page-kicker">Recipe no. ${mine.length + 1}</p>
+              <label class="sr" for="rf-title">Dish</label>
+              <input class="hand-input title-input" id="rf-title" type="text" name="title" maxlength="60" required placeholder="Name of the dish">
+              <label class="kitchen">From the kitchen of <input class="hand-input" type="text" name="from" maxlength="40" placeholder="Grandma"></label>
+              <div class="ornament" aria-hidden="true">${Icons.icon("sparkle")}</div>
+              <label class="page-head-label" for="rf-ing">Ingredients <small>one per line</small></label>
+              <textarea class="lined" id="rf-ing" name="ingredients" rows="7" maxlength="1200" required placeholder="2 cups rice&#10;1 onion&#10;a pinch of love"></textarea>
+              ${pageNo(mine.length * 2 + 1)}
+            </div>
+            <div class="book-page right">
+              <label class="page-head-label" for="rf-steps">Method <small>one step per line</small></label>
+              <textarea class="lined" id="rf-steps" name="steps" rows="10" maxlength="2000" required placeholder="Rinse the rice until the water runs clear.&#10;…"></textarea>
+              <button class="btn" style="margin-top:18px">${Icons.icon("heart")} Add to cookbook</button>
+              ${pageNo(mine.length * 2 + 2)}
+            </div>
+          </form>${mine.length ? nav : ""}`;
+        const form = $("#recipe-form", card);
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          const from = form.from.value.trim();
+          mine.push({ title: form.title.value.trim(), meta: from ? `From ${from}` : "From home", ingredients: lines(form.ingredients.value), steps: lines(form.steps.value) });
+          store.set("recipes", mine);
+          current = mine.length - 1;
+          draw(true);
+        };
+        if (focus) form.title.focus({ preventScroll: true });
+      } else {
+        const r = mine[current];
+        card.innerHTML = `
+          <article class="book" aria-label="${esc(r.title)}">
+            <div class="book-page left">
+              <p class="page-kicker">Recipe no. ${current + 1}</p>
+              <h3 class="recipe-title">${esc(r.title)}</h3>
+              <p class="kitchen">${esc(r.meta || "From home")}</p>
+              <div class="ornament" aria-hidden="true">${Icons.icon("sparkle")}</div>
+              <p class="page-head-label">Ingredients</p>
+              <ul class="ingredients">${r.ingredients.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+              ${pageNo(current * 2 + 1)}
+            </div>
+            <div class="book-page right">
+              <p class="page-head-label">Method</p>
+              <ol class="method">${r.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+              <button type="button" class="link tear" data-act="del">Tear out this page</button>
+              ${pageNo(current * 2 + 2)}
+            </div>
+          </article>${nav}`;
+        $("[data-act=del]", card).onclick = () => {
+          if (!confirm(`Remove "${r.title}" from your cookbook?`)) return;
+          mine.splice(current, 1); store.set("recipes", mine); draw();
+        };
+        if (focus) card.scrollIntoView({ block: "center" });
+      }
+      card.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { current += Number(b.dataset.go); draw(); }));
     };
     draw();
   }

@@ -758,6 +758,73 @@
     if (!zones.includes(myTz())) zones = [myTz(), ...zones];
     const zoneOpts = (sel) => zones.map((z) => `<option value="${esc(z)}" ${z === sel ? "selected" : ""}>${esc(z.replace(/_/g, " "))}</option>`).join("");
 
+    // Searchable time zone picker: known cities first, then every IANA zone.
+    const fold = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/_/g, " ").toLowerCase();
+    const ENTRIES = [
+      ...CITIES.map((c) => ({ label: c.name, sub: c.country, tz: c.tz })),
+      ...zones.map((z) => ({ label: z.split("/").pop().replace(/_/g, " "), sub: z.replace(/_/g, " ").replace(/\//g, " / "), tz: z })),
+    ].map((e) => ({ ...e, key: fold(`${e.label} ${e.sub} ${e.tz}`) }));
+    const labelFor = (tz, name) => {
+      const e = (name && ENTRIES.find((x) => x.label === name && x.tz === tz)) || ENTRIES.find((x) => x.tz === tz);
+      return e ? `${e.label}${e.sub && !e.sub.includes("/") ? ", " + e.sub : ""}` : tz;
+    };
+    function tzCombo(box, initial, initialName) {
+      const combo = $("[data-role=combo]", box);
+      const input = $("[role=combobox]", combo), list = $("[role=listbox]", combo), hidden = $("input[name=tz]", combo), place = $("input[name=place]", combo);
+      let shown = [], active = -1;
+      hidden.value = initial;
+      let chosen = place.value = input.value = labelFor(initial, initialName);
+      const search = (all) => {
+        const words = all ? [] : fold(input.value).split(/\s+/).filter(Boolean);
+        const now = Date.now();
+        // Typing "+8" or "utc-5" matches by current offset too.
+        const withOffset = (e) => e.key + " " + fold(offsetLabel(e.tz)).replace("−", "-");
+        let hits = words.length ? ENTRIES.filter((e) => words.every((w) => withOffset(e).includes(w.replace("−", "-")))) : ENTRIES.slice(0, CITIES.length);
+        const q = words.join(" ");
+        hits = hits.map((e, i) => ({ e, i, r: fold(e.label).startsWith(q) ? 0 : 1 })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.e);
+        const seen = new Set();
+        shown = hits.filter((e) => { const k = fold(e.label) + e.tz; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 60);
+        active = shown.length ? Math.max(0, all ? shown.findIndex((e) => e.tz === hidden.value) : 0) : -1;
+        list.innerHTML = shown.length ? shown.map((e, i) => `
+          <li role="option" id="${list.id}-${i}" data-i="${i}" aria-selected="${i === active}">
+            <span class="combo-main">${esc(e.label)} <small>${esc(e.sub)}</small></span>
+            <span class="combo-meta">${fmtTime(now, e.tz)} · ${offsetLabel(e.tz)}</span></li>`).join("")
+          : `<li class="combo-empty">No matches. Try a big city nearby, a country or an offset like +8.</li>`;
+        input.setAttribute("aria-activedescendant", active >= 0 ? `${list.id}-${active}` : "");
+      };
+      const open = () => { list.hidden = false; input.setAttribute("aria-expanded", "true"); combo.classList.add("open"); };
+      const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); combo.classList.remove("open"); input.removeAttribute("aria-activedescendant"); };
+      const move = (k) => {
+        if (!shown.length) return;
+        active = (active + k + shown.length) % shown.length;
+        list.querySelectorAll("[role=option]").forEach((o, i) => o.setAttribute("aria-selected", i === active));
+        const el = $(`#${list.id}-${active}`, list);
+        input.setAttribute("aria-activedescendant", el.id);
+        el.scrollIntoView({ block: "nearest" });
+      };
+      const pick = (i) => {
+        const e = shown[i];
+        if (!e) return;
+        hidden.value = e.tz;
+        chosen = place.value = input.value = labelFor(e.tz, e.label);
+        close();
+      };
+      // Opening shows the whole list with the current choice highlighted; typing filters it.
+      const reopen = () => { input.select(); search(true); open(); const a = $(`#${list.id}-${active}`, list); if (a) a.scrollIntoView({ block: "nearest" }); };
+      input.onfocus = reopen;
+      input.onclick = () => { if (list.hidden) reopen(); };
+      input.oninput = () => { search(); open(); };
+      input.onkeydown = (ev) => {
+        if (ev.key === "ArrowDown") { ev.preventDefault(); if (list.hidden) reopen(); else move(1); }
+        else if (ev.key === "ArrowUp") { ev.preventDefault(); move(-1); }
+        else if (ev.key === "Enter" && !list.hidden) { ev.preventDefault(); pick(active); }
+        else if (ev.key === "Escape" && !list.hidden) { ev.preventDefault(); input.value = chosen; close(); }
+      };
+      list.onmousedown = (ev) => ev.preventDefault(); // keep focus in the input
+      list.onclick = (ev) => { const li = ev.target.closest("[role=option]"); if (li) pick(Number(li.dataset.i)); };
+      input.onblur = () => { input.value = chosen; close(); };
+    }
+
     el.innerHTML = `<div class="page"><p class="eyebrow">Time zone buddy</p><h1>When can you call home?</h1><p class="lead">Add the people you miss. Green hours are good for both of you (9 AM – 9 PM); yellow is a stretch (8 AM – 10 PM).</p>
       <div data-role="out"></div></div>`;
     let timer;
@@ -789,7 +856,7 @@
         const asleep = theirHour >= 22 || theirHour < 7;
         return `
           <div class="card" style="margin-bottom:14px">
-            <div class="buddy-head"><h3>${esc(b.name)} <span class="muted small">· ${esc(b.tz.replace(/_/g, " "))} (${offsetLabel(b.tz)})</span></h3>
+            <div class="buddy-head"><h3>${esc(b.name)} <span class="muted small">· ${esc(b.place || b.tz.replace(/_/g, " "))} (${offsetLabel(b.tz)})</span></h3>
               <button class="link" data-remove="${i}" aria-label="Remove ${esc(b.name)}">Remove</button></div>
             <div class="buddy-times">
               <div><div class="muted small">You</div><div class="big">${fmtTime(now, you)}</div></div>
@@ -816,7 +883,14 @@
           <h3>Add someone</h3>
           <div class="row" style="margin-top:8px">
             <label class="field" style="flex:1;min-width:140px">Name <input type="text" name="name" placeholder="e.g. Grandma, Sam" required maxlength="40"></label>
-            <label class="field" style="flex:2;min-width:200px">Their time zone <select name="tz">${zoneOpts(D_homeTz() || "Europe/London")}</select></label>
+            <div class="field tz-field" style="flex:2;min-width:220px"><label for="tz-search">Their time zone</label>
+              <div class="combo" data-role="combo">
+                <input type="text" id="tz-search" role="combobox" aria-expanded="false" aria-controls="tz-list" aria-autocomplete="list"
+                  autocomplete="off" spellcheck="false" placeholder="Search a city, country or +8">
+                ${icon("chevron-down", "combo-caret")}
+                <input type="hidden" name="tz"><input type="hidden" name="place">
+                <ul class="combo-list" id="tz-list" role="listbox" aria-label="Time zones" hidden></ul>
+              </div></div>
             <button class="btn">Add</button>
           </div>
         </form>
@@ -832,11 +906,12 @@
         buddies.splice(Number(btn.dataset.remove), 1); store.set("buddies", buddies); draw();
       }));
       const add = $("[data-role=add]", out);
+      tzCombo(add, D_homeTz() || "Europe/London", store.get("homeCity", null));
       add.onsubmit = (e) => {
         e.preventDefault();
         const name = add.name.value.trim();
         if (!name) return;
-        buddies.push({ name, tz: add.tz.value }); store.set("buddies", buddies); draw();
+        buddies.push({ name, tz: add.tz.value, place: add.place.value }); store.set("buddies", buddies); draw();
       };
       setStatus(`Comparing ${buddies.length} time zone${buddies.length === 1 ? "" : "s"}`);
     };

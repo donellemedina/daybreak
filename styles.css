@@ -484,6 +484,26 @@ button.link:hover { color: var(--melon); }
 .viewer-nav.next { right: -23px; }
 .viewer-nav[hidden] { display: none; }
 
+/* ---------- Searchable time zone picker ---------- */
+.combo { position: relative; }
+.combo input[role="combobox"] { width: 100%; padding-right: 40px; }
+.combo-caret { position: absolute; right: 14px; top: 50%; margin-top: -0.55em; color: var(--muted); pointer-events: none; transition: transform 0.2s; }
+.combo.open .combo-caret { transform: rotate(180deg); }
+.combo-list {
+  position: absolute; z-index: 15; left: 0; right: 0; top: calc(100% + 6px); max-height: 320px; overflow-y: auto;
+  margin: 0; padding: 6px; list-style: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: 0 24px 40px -20px rgba(36, 34, 28, 0.4);
+}
+.combo-list [role="option"] {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+  font-size: 15px; font-weight: 600;
+}
+.combo-list [role="option"] small { font-weight: 500; color: var(--muted); margin-left: 4px; }
+.combo-list [role="option"][aria-selected="true"] { background: var(--lavender-soft); }
+.combo-list [role="option"]:hover { background: var(--peach-soft); }
+.combo-meta { flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.combo-empty { padding: 12px; font-size: 14px; color: var(--muted); }
+
 /* ---------- Community finder ---------- */
 .finder-form { display: flex; align-items: flex-end; gap: 18px; background: var(--lavender-soft); border: none; padding: 22px 26px; }
 .finder-form .connect-icon { margin: 0 0 2px; }
@@ -883,6 +903,8 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 4px rgba(184, 62, 75, 0.18
   .finder-form { flex-wrap: wrap; padding: 20px; }
   .finder-form .connect-icon { display: none; }
   .finder-form .field { flex-basis: 100%; }
+  .combo-list [role="option"] { flex-wrap: wrap; gap: 2px 10px; }
+  .tz-field { flex-basis: 100% !important; }
   .connect-fields .field + .field { margin-top: 12px; }
   .photo-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; }
   .viewer-nav.prev { left: 6px; }

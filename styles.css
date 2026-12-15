@@ -72,7 +72,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; overflow-x: clip; }
+html { scroll-behavior: smooth; overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: var(--font);
@@ -88,7 +88,11 @@ a:hover { color: var(--accent-dark); }
 img, svg { display: block; }
 .ico { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex-shrink: 0; }
 .ico-inline { width: 1.05em; height: 1.05em; vertical-align: -0.17em; }
-.container { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+.container {
+  --gutter: 28px; max-width: 1120px; margin: 0 auto;
+  /* keep clear of notches and rounded corners on phones */
+  padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left));
+}
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 12px; top: 12px; background: #fff; padding: 8px 12px; z-index: 30; border-radius: 10px; }
 :focus-visible { outline: 3px solid rgba(184, 62, 75, 0.4); outline-offset: 2px; }
@@ -469,10 +473,10 @@ button.link:hover { color: var(--melon); }
 @media (hover: none) { .snap-del { opacity: 1; } }
 
 /* Full-size viewer */
-.viewer { border: none; padding: 0; background: transparent; max-width: 96vw; max-height: 96vh; overflow: visible; }
+.viewer { border: none; padding: 0; background: transparent; max-width: calc(96vw / var(--zoom, 1)); max-height: calc(96vh / var(--zoom, 1)); max-height: calc(96dvh / var(--zoom, 1)); overflow: visible; }
 .viewer::backdrop { background: rgba(28, 36, 22, 0.88); }
 .viewer figure { margin: 0; background: #fff; padding: 14px 14px 8px; border-radius: 4px; }
-.viewer img { max-width: min(88vw, 1100px); max-height: 78vh; display: block; }
+.viewer img { max-width: min(calc(88vw / var(--zoom, 1)), 1100px); max-height: calc(78vh / var(--zoom, 1)); max-height: calc(78dvh / var(--zoom, 1)); display: block; }
 .viewer figcaption { font-family: var(--script); font-size: 1.7rem; font-weight: 600; text-align: center; min-height: 1.2em; padding: 4px 0; }
 .viewer-close, .viewer-nav {
   position: absolute; z-index: 1; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%;
@@ -709,9 +713,11 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 4px rgba(184, 62, 75, 0.18
 .sun-card .script-label { color: var(--melon-dark); }
 
 /* ---------- Full-bleed forest section ---------- */
+/* Full-width band: vw units get scaled by the big-screen zoom, so divide it back out */
 .bleed {
-  margin: 8px calc(50% - 50vw) 0;
-  padding: 72px max(28px, calc(50vw - 532px)) 80px;
+  --half: calc(50vw / var(--zoom, 1));
+  margin: 8px calc(50% - var(--half)) 0;
+  padding: 72px max(28px, calc(var(--half) - 532px)) 80px;
 }
 .forest { background: var(--forest); color: rgba(255, 246, 230, 0.88); }
 .forest a { color: var(--lavender); }
@@ -892,7 +898,7 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 4px rgba(184, 62, 75, 0.18
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }
-  .container { padding: 0 18px; }
+  .container { --gutter: 18px; }
   .page-body { padding-top: 32px; padding-bottom: 64px; }
   .book { padding: 8px; }
   .book-page { padding: 28px 22px 52px; }
@@ -930,6 +936,28 @@ input[type="range"]:focus-visible { box-shadow: 0 0 0 4px rgba(184, 62, 75, 0.18
   .header-inner { gap: 8px; }
   .brand { font-size: 1.2rem; }
 }
+/* Phones: keep the home page's opening screen compact */
+@media (max-width: 640px) {
+  .lead { font-size: 1.05rem; }
+  .hero { gap: 28px; }
+  .hero h1 { font-size: clamp(2.3rem, 11vw, 3rem); }
+  .hero-actions { margin-top: 20px; gap: 8px; }
+  .hero-actions .btn { padding: 11px 18px; font-size: 13px; }
+  .now-card { padding: 22px 20px; }
+  .now-time { font-size: clamp(2rem, 9.5vw, 2.8rem); }
+}
+/* Phones turned sideways: don't let the sticky header eat the short screen */
+@media (max-height: 500px) and (orientation: landscape) {
+  .site-header { position: static; }
+  .page-head, .page-head.is-home { padding: 32px 0 28px; }
+  .hero h1, h1 { font-size: clamp(2rem, 6vw, 3rem); }
+}
+/* Big monitors: scale the whole layout so it keeps a laptop's proportions */
+@media (min-width: 1680px) { html { zoom: 1.12; --zoom: 1.12; } }
+@media (min-width: 1900px) { html { zoom: 1.25; --zoom: 1.25; } }
+@media (min-width: 2200px) { html { zoom: 1.4; --zoom: 1.4; } }
+@media (min-width: 2500px) { html { zoom: 1.6; --zoom: 1.6; } }
+@media (min-width: 3200px) { html { zoom: 2; --zoom: 2; } }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }

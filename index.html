@@ -4,25 +4,54 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Daybreak — for people from Hawaiʻi getting through a mainland winter</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='20' r='9' fill='%23e0795b'/%3E%3Crect y='20' width='32' height='12' fill='%230f6e7a'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
+
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="#/">Daybreak</a>
+      <a class="brand" href="#/">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="20" r="9" fill="#e0795b"/>
+          <rect x="0" y="20" width="32" height="12" fill="#0f6e7a"/>
+          <path d="M3 24 h26 M7 28 h18" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>
+        </svg>
+        Daybreak
+      </a>
+      <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+        <span aria-hidden="true">☰</span><span class="label-long" aria-hidden="true"> Menu</span>
+      </button>
       <nav class="site-nav" id="site-nav" aria-label="Main"></nav>
-      <a class="help-now" href="#/support">Need help now? 988</a>
+      <a class="help-now" href="#/support" aria-label="Need help? Call or text 988"><span class="label-long">Need help? </span><strong>988</strong></a>
     </div>
   </header>
 
-  <main id="main" class="container" tabindex="-1"></main>
+  <main id="main" tabindex="-1">
+    <section class="page-head"><div class="container" id="page-head"></div></section>
+    <div class="container page-body" id="page-body"></div>
+  </main>
 
   <footer class="site-footer">
-    <div class="container">
-      <p>If you're in crisis in the US, call or text <a href="tel:988">988</a>. Outside the US, visit
-        <a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a>.</p>
-      <p class="muted">A hui hou. Made with aloha by <span id="random-name"></span>.</p>
+    <div class="container footer-grid">
+      <div>
+        <p class="footer-brand">Daybreak</p>
+        <p>Light, food and company for people from Hawaiʻi spending winter far from home.</p>
+      </div>
+      <div>
+        <p class="footer-title">Pages</p>
+        <ul class="footer-links" id="footer-links"></ul>
+      </div>
+      <div>
+        <p class="footer-title">In crisis?</p>
+        <p>In the US, call or text <a href="tel:988"><strong>988</strong></a>, any time.<br>
+          Elsewhere, visit <a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a>.</p>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>A hui hou — until we meet again.</span>
+      <span>Made with aloha by <span id="random-name"></span></span>
     </div>
   </footer>
 

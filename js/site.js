@@ -51,39 +51,52 @@
   function renderHome(el) {
     el.innerHTML = `
       <section class="hero">
-        <h1>Far from home this winter?</h1>
-        <p class="lead">Daybreak is for people from Hawaiʻi living somewhere colder and darker. It has a few simple tools to help you
-          follow the light where you are, stay close to the people back home, and find new people who feel like family.</p>
-      </section>
-
-      <section class="card" id="home-now">
-        <div class="row" style="justify-content:space-between;align-items:center">
-          <h2 style="margin:0">Right now at home</h2>
-          <label class="field inline">Home is
+        <div class="hero-text">
+          <p class="eyebrow">Aloha from far away</p>
+          <h1>Far from home this winter?</h1>
+          <p class="lead">Daybreak is for people from Hawaiʻi living somewhere colder and darker. A few simple tools to help you
+            follow the light where you are, stay close to the people back home, and find new people who feel like family.</p>
+          <div class="hero-actions">
+            <a class="btn" href="#/daylight">Check today's daylight</a>
+            <a class="btn ghost" href="#/call">See when to call home</a>
+          </div>
+        </div>
+        <div class="card now-card" id="home-now">
+          <div class="now-top">
+            <span class="eyebrow">Right now at home</span>
             <select id="home-town" aria-label="Your hometown">${TOWNS.map((t) =>
               `<option ${t.name === getTown().name ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
-          </label>
+          </div>
+          <p class="now-time" id="home-time">—</p>
+          <p class="now-line" id="home-line">Loading…</p>
+          <p class="muted small" id="home-sub"></p>
+          <p class="now-here" id="home-here"></p>
         </div>
-        <p class="big-line" id="home-line">Loading…</p>
-        <p class="muted" id="home-sub"></p>
-        <p class="muted small" id="home-here"></p>
       </section>
 
-      <h2>What's here</h2>
-      <div class="grid wide">
-        ${PAGES.filter((p) => p.blurb).map((p) => `
-          <a class="card tile" href="#/${p.id}"><h3>${esc(p.title)}</h3><p>${esc(p.blurb)}</p></a>`).join("")}
-      </div>
+      <section class="section">
+        <div class="section-head"><h2>What's here</h2><p class="muted">Small things that help on short, gray days.</p></div>
+        <div class="grid tiles">
+          ${PAGES.filter((p) => p.blurb).map((p) => `
+            <a class="card tile" href="#/${p.id}"><span class="tile-icon" aria-hidden="true">${p.icon}</span>
+              <h3>${esc(p.title)}</h3><p>${esc(p.blurb)}</p><span class="tile-more">Open <span aria-hidden="true">→</span></span></a>`).join("")}
+        </div>
+      </section>
 
-      <h2>Notes from home</h2>
-      <p class="muted">Write down a memory, a place you miss, or the first thing you'll eat when you land. Notes stay in this browser only.</p>
-      <form class="card" id="note-form">
-        <label class="field">Your note
-          <textarea name="text" rows="3" maxlength="280" required placeholder="Musubi and a Diet Coke from the 7-Eleven by the airport."></textarea>
-        </label>
-        <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn">Save note</button></div>
-      </form>
-      <ul class="notes" id="notes"></ul>`;
+      <section class="section split">
+        <div>
+          <h2>Notes from home</h2>
+          <p class="muted">Write down a memory, a place you miss, or the first thing you'll eat when you land.
+            Notes stay in this browser only.</p>
+          <form class="card" id="note-form">
+            <label class="field">Your note
+              <textarea name="text" rows="4" maxlength="280" required placeholder="Musubi and a Diet Coke from the 7-Eleven by the airport."></textarea>
+            </label>
+            <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn">Save note</button></div>
+          </form>
+        </div>
+        <ul class="notes" id="notes"></ul>
+      </section>`;
 
     const paint = async () => {
       const town = getTown();
@@ -91,26 +104,27 @@
       const date = Sun.localDate(HST);
       const s = Sun.sunTimes(date.y, date.m, date.d, town.lat, town.lon);
       const time = fmtTime(now, HST);
-      $("#home-line", el).textContent = `It's ${time} in ${town.name}.`;
+      $("#home-time").textContent = time;
+      $("#home-line").textContent = `in ${town.name}, ${town.island}`;
       const hereTz = D.myTz();
       const diffH = (D.tzOffset(now, hereTz) - D.tzOffset(now, HST)) / 3600000;
-      $("#home-here", el).textContent = hereTz === HST
+      $("#home-here").textContent = hereTz === HST
         ? "You're on Hawaiʻi time too."
         : `Where you are, it's ${fmtTime(now, hereTz)}. Home is ${Math.abs(diffH)} hour${Math.abs(diffH) === 1 ? "" : "s"} ${diffH > 0 ? "behind" : "ahead of"} you.`;
       const sunBit = now < s.sunrise ? `sunrise at ${fmtTime(s.sunrise, HST)}` : now < s.sunset ? `sunset at ${fmtTime(s.sunset, HST)}` : `the sun set at ${fmtTime(s.sunset, HST)}`;
       const w = await getWeather(town);
       if (!el.isConnected) return;
       if (w) {
-        $("#home-line", el).textContent = `It's ${time} in ${town.name} and ${Math.round(w.temperature_2m)}°F.`;
+        $("#home-line").textContent = `in ${town.name}, ${town.island} · ${Math.round(w.temperature_2m)}°F`;
         const dir = w.wind_direction_10m;
         const wind = w.wind_speed_10m < 4 ? "hardly any wind"
           : `${dir >= 20 && dir <= 110 ? "trade winds" : dir >= 150 && dir <= 260 ? "Kona winds" : "wind"} from the ${compass(dir)} at ${Math.round(w.wind_speed_10m)} mph`;
-        $("#home-sub", el).textContent = `${skyWords(w.weather_code)}, ${wind}, ${sunBit}.`.replace(/^./, (c) => c.toUpperCase());
+        $("#home-sub").textContent = `${skyWords(w.weather_code)}, ${wind}, ${sunBit}.`.replace(/^./, (c) => c.toUpperCase());
       } else {
-        $("#home-sub", el).textContent = `${sunBit.replace(/^./, (c) => c.toUpperCase())}. (Live weather isn't available right now.)`;
+        $("#home-sub").textContent = `${sunBit.replace(/^./, (c) => c.toUpperCase())}. (Live weather isn't available right now.)`;
       }
     };
-    $("#home-town", el).onchange = (e) => { store.set("hometown", e.target.value); paint(); };
+    $("#home-town").onchange = (e) => { store.set("hometown", e.target.value); paint(); };
     paint();
     const timer = setInterval(paint, 30000);
     cleanup = () => clearInterval(timer);
@@ -118,7 +132,7 @@
     const notes = store.get("notes", []);
     const list = $("#notes", el);
     const drawNotes = () => {
-      list.innerHTML = notes.map((n, i) => `
+      list.innerHTML = !notes.length ? `<li class="note-empty">Your notes will show up here.</li>` : notes.map((n, i) => `
         <li class="card"><p>${esc(n.text)}</p>
           <div class="row" style="justify-content:space-between"><span class="muted small">${new Date(n.ts).toLocaleDateString()}</span>
           <button class="link" data-del="${i}" aria-label="Delete note">Delete</button></div></li>`).join("");
@@ -192,13 +206,14 @@
     const mine = store.get("recipes", []);
     let current = "musubi";
     el.innerHTML = `
+      <p class="eyebrow">Food &amp; home</p>
       <h1>Bring home with you</h1>
       <p class="lead">Food, music and small routines from home can make a new place feel less foreign. Start with a recipe.</p>
       <h2>Recipes</h2>
       <div class="pills" id="recipe-tabs" role="tablist" aria-label="Recipes"></div>
       <article class="card" id="recipe-card"></article>
 
-      <div class="grid wide" style="margin-top:24px">
+      <div class="grid wide" style="margin-top:24px;align-items:start">
         <form class="card" id="recipe-form">
           <h3>Add a family recipe</h3>
           <label class="field">Dish <input type="text" name="title" maxlength="60" required placeholder="Aunty's shoyu chicken"></label>
@@ -274,6 +289,7 @@
 
   function renderSupport(el) {
     el.innerHTML = `
+      <p class="eyebrow">Support</p>
       <h1>Support and crisis resources</h1>
       <p class="lead">A first mainland winter can hit hard, especially when you grew up where it's warm and bright. Homesickness usually
         eases with light and connection. If it's heavier than that, please reach out.</p>
@@ -324,29 +340,49 @@
   const tool = (render) => (el) => { cleanup = D.mount(render, el); };
 
   const PAGES = [
-    { id: "", title: "Home", render: renderHome },
-    { id: "daylight", title: "Daylight", render: tool(D.renderDaylight), blurb: "Today's sunrise, sunset and total daylight where you live, and whether days are getting longer." },
-    { id: "countdown", title: "Brighter days", render: tool(D.renderCountdown), blurb: "Count down to the solstice and to the day you get back to 10 or more hours of light." },
-    { id: "outside", title: "Go outside", render: tool(D.renderOutside), blurb: "The best time today for a walk in natural light, fitted around your schedule." },
-    { id: "call", title: "Call home", render: tool(D.renderTimezones), blurb: "Compare your time with family back home so you know when to call." },
-    { id: "food", title: "Food & home", render: renderFood, blurb: "Local-style recipes, your own family recipes, and other ways to bring home with you." },
-    { id: "community", title: "Community", render: tool(D.renderCommunity), blurb: "Winter activities and groups near you, plus people from home who live nearby." },
-    { id: "support", title: "Support", render: renderSupport, blurb: "When to talk to a doctor or counselor, plus crisis lines like 988." },
+    { id: "", icon: "🏡", title: "Home", render: renderHome },
+    { id: "daylight", icon: "☀️", title: "Daylight", render: tool(D.renderDaylight), blurb: "Today's sunrise, sunset and total daylight where you live, and whether days are getting longer." },
+    { id: "countdown", icon: "⏳", title: "Brighter days", render: tool(D.renderCountdown), blurb: "Count down to the solstice and to the day you get back to 10 or more hours of light." },
+    { id: "outside", icon: "🚶", title: "Go outside", render: tool(D.renderOutside), blurb: "The best time today for a walk in natural light, fitted around your schedule." },
+    { id: "call", icon: "📞", title: "Call home", render: tool(D.renderTimezones), blurb: "Compare your time with family back home so you know when to call." },
+    { id: "food", icon: "🍚", title: "Food & home", render: renderFood, blurb: "Local-style recipes, your own family recipes, and other ways to bring home with you." },
+    { id: "community", icon: "🤝", title: "Community", render: tool(D.renderCommunity), blurb: "Winter activities and groups near you, plus people from home who live nearby." },
+    { id: "support", icon: "💛", title: "Support", render: renderSupport, blurb: "When to talk to a doctor or counselor, plus crisis lines like 988." },
   ];
 
   // ---------------------------------------------------------------- router
-  const main = $("#main");
-  $("#site-nav").innerHTML = PAGES.map((p) => `<a href="#/${p.id}" data-id="${p.id}">${esc(p.title)}</a>`).join("");
+  const head = $("#page-head"), body = $("#page-body");
+  const nav = $("#site-nav"), toggle = $("#menu-toggle");
+  nav.innerHTML = PAGES.map((p) => `<a href="#/${p.id}" data-id="${p.id}">${esc(p.title)}</a>`).join("");
+  $("#footer-links").innerHTML = PAGES.map((p) => `<li><a href="#/${p.id}">${esc(p.title)}</a></li>`).join("");
+  const setMenu = (open) => { nav.classList.toggle("open", open); toggle.setAttribute("aria-expanded", String(open)); };
+  toggle.onclick = () => setMenu(!nav.classList.contains("open"));
+
+  // Move a page's opening eyebrow, h1 and lead (or its whole .hero) into the tinted header band.
+  function liftHeading(el) {
+    const hero = el.querySelector(".hero");
+    if (hero) { head.appendChild(hero); return; }
+    const scope = el.querySelector(".page") || el;
+    const h1 = scope.querySelector("h1");
+    if (!h1) return;
+    const prev = h1.previousElementSibling, next = h1.nextElementSibling;
+    if (prev && prev.classList.contains("eyebrow")) head.appendChild(prev);
+    head.appendChild(h1);
+    if (next && next.classList.contains("lead")) head.appendChild(next);
+  }
 
   function route() {
     const id = location.hash.replace(/^#\/?/, "");
     const page = PAGES.find((p) => p.id === id) || PAGES[0];
     cleanup(); cleanup = () => {};
-    main.innerHTML = "";
+    head.innerHTML = ""; body.innerHTML = "";
     const el = document.createElement("div");
     el.className = "page-wrap";
-    main.appendChild(el);
+    body.appendChild(el);
     page.render(el);
+    liftHeading(el);
+    head.parentElement.classList.toggle("is-home", !page.id);
+    setMenu(false);
     document.title = page.id ? `${page.title} — Daybreak` : "Daybreak — for people from Hawaiʻi getting through a mainland winter";
     document.querySelectorAll("#site-nav a").forEach((a) => a.setAttribute("aria-current", a.dataset.id === page.id ? "page" : "false"));
     window.scrollTo(0, 0);

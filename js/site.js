@@ -734,11 +734,5 @@
     target.setAttribute("tabindex", "-1"); target.focus();
   };
 
-  // ---------------------------------------------------------------- footer name
-  const first = ["Ava", "Liam", "Maya", "Noah", "Zara", "Elijah", "Iris", "Kai", "Luna", "Theo", "Nora", "Felix", "Amara", "Mateo", "Priya", "Omar"];
-  const last = ["Rivera", "Chen", "Patel", "Okafor", "Nakamura", "Silva", "Novak", "Larsen", "Haddad", "Moreau", "Kim", "Brennan", "Duarte", "Ivanova"];
-  const pick = (l) => l[Math.floor(Math.random() * l.length)];
-  $("#random-name").textContent = `${pick(first)} ${pick(last)}`;
-
   route();
 })();

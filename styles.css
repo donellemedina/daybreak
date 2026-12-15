@@ -630,7 +630,7 @@ ul.ticks li::before { content: ""; position: absolute; left: 3px; top: 0.6em; wi
   display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   border-top: 1px solid rgba(255, 255, 255, 0.18); padding-top: 20px; padding-bottom: 28px; font-size: 14px; color: rgba(255, 255, 255, 0.75);
 }
-#random-name { font-weight: 700; color: #fff; }
+.footer-name { font-weight: 700; color: #fff; }
 
 /* ---------- Chips ---------- */
 .chips, .plan-add { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 14px; }

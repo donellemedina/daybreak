@@ -300,8 +300,8 @@
   const PAGES = [
     { id: "", icon: "🏡", title: "Home", render: renderHome },
     { id: "daylight", icon: "☀️", title: "Daylight", render: tool(D.renderDaylight), blurb: "Today's sunrise, sunset and total daylight where you live, and whether days are getting longer." },
-    { id: "countdown", icon: "⏳", title: "Brighter days", render: tool(D.renderCountdown), blurb: "Count down to the solstice and to the day you get back to 10 or more hours of light." },
-    { id: "outside", icon: "🚶", title: "Go outside", render: tool(D.renderOutside), blurb: "The best time today for a walk in natural light, fitted around your schedule." },
+    { id: "countdown", icon: "⏳", title: "Brighter days", render: tool(D.renderCountdown), blurb: "Count down to the solstice, to longer days, and to the things you're looking forward to, on a daylight calendar." },
+    { id: "outside", icon: "🚶", title: "Go outside", render: tool(D.renderOutside), blurb: "The best time for a walk in natural light, and sliders to plan how you'll spend today's daylight." },
     { id: "call", icon: "📞", title: "Call home", render: tool(D.renderTimezones), blurb: "Compare your time with family back home so you know when to call." },
     { id: "food", icon: "🍚", title: "Food & home", render: renderFood, blurb: "Save your family's recipes, and find other ways to bring food, music and routines from home." },
     { id: "community", icon: "🤝", title: "Community", render: tool(D.renderCommunity), blurb: "Winter activities and groups near you, plus people from your home country or culture." },
@@ -311,10 +311,70 @@
   // ---------------------------------------------------------------- router
   const head = $("#page-head"), body = $("#page-body");
   const nav = $("#site-nav"), toggle = $("#menu-toggle");
-  nav.innerHTML = PAGES.map((p) => `<a href="#/${p.id}" data-id="${p.id}">${esc(p.title)}</a>`).join("");
   $("#footer-links").innerHTML = PAGES.map((p) => `<li><a href="#/${p.id}">${esc(p.title)}</a></li>`).join("");
-  const setMenu = (open) => { nav.classList.toggle("open", open); toggle.setAttribute("aria-expanded", String(open)); };
-  toggle.onclick = () => setMenu(!nav.classList.contains("open"));
+
+  // Top menu: plain links plus dropdown groups.
+  const NAV = [
+    { page: "" },
+    { label: "Daylight", ids: ["daylight", "countdown", "outside"] },
+    { label: "Stay connected", ids: ["call", "community", "food"] },
+    { page: "support" },
+  ];
+  const byId = (id) => PAGES.find((p) => p.id === id);
+  nav.innerHTML = NAV.map((n, gi) => {
+    if (n.ids == null) { const p = byId(n.page); return `<a class="nav-link" href="#/${p.id}" data-id="${p.id}">${esc(p.title)}</a>`; }
+    return `<div class="nav-group" data-group="${gi}">
+      <button type="button" class="nav-group-btn" aria-expanded="false" aria-controls="menu-${gi}">${esc(n.label)} <span class="caret" aria-hidden="true">▾</span></button>
+      <div class="dropdown" id="menu-${gi}" role="menu">
+        ${n.ids.map(byId).map((p) => `<a role="menuitem" href="#/${p.id}" data-id="${p.id}">
+          <span class="dd-icon" aria-hidden="true">${p.icon}</span>
+          <span><span class="dd-title">${esc(p.title)}</span><span class="dd-blurb">${esc(p.blurb)}</span></span></a>`).join("")}
+      </div></div>`;
+  }).join("");
+
+  const groups = [...nav.querySelectorAll(".nav-group")];
+  const setGroup = (g, open) => {
+    g.classList.toggle("open", open);
+    $(".nav-group-btn", g).setAttribute("aria-expanded", String(open));
+  };
+  const closeGroups = (except) => groups.forEach((g) => g !== except && setGroup(g, false));
+  const hoverable = window.matchMedia("(hover: hover) and (min-width: 961px)");
+  groups.forEach((g) => {
+    const btn = $(".nav-group-btn", g);
+    const items = () => [...g.querySelectorAll(".dropdown a")];
+    let hoverOpenedAt = 0;
+    btn.onclick = () => {
+      // A click right after hover opened it should keep it open, not toggle it shut.
+      const open = Date.now() - hoverOpenedAt < 600 ? true : !g.classList.contains("open");
+      closeGroups(g); setGroup(g, open);
+    };
+    btn.onkeydown = (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); closeGroups(g); setGroup(g, true); requestAnimationFrame(() => items()[0].focus()); }
+    };
+    g.onkeydown = (e) => {
+      const list = items(), i = list.indexOf(document.activeElement);
+      if (e.key === "Escape") { setGroup(g, false); btn.focus(); }
+      else if (e.key === "ArrowDown" && i >= 0) { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+      else if (e.key === "ArrowUp" && i >= 0) { e.preventDefault(); (i === 0 ? btn : list[i - 1]).focus(); }
+    };
+    let leaveTimer;
+    g.onmouseenter = () => {
+      if (!hoverable.matches) return;
+      clearTimeout(leaveTimer);
+      if (!g.classList.contains("open")) hoverOpenedAt = Date.now();
+      closeGroups(g); setGroup(g, true);
+    };
+    g.onmouseleave = () => { if (hoverable.matches) leaveTimer = setTimeout(() => setGroup(g, false), 200); };
+    g.addEventListener("focusout", (e) => { if (!g.contains(e.relatedTarget) && hoverable.matches) setGroup(g, false); });
+  });
+  document.addEventListener("click", (e) => { if (!nav.contains(e.target)) closeGroups(); });
+
+  const setMenu = (open) => {
+    nav.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    if (!open) closeGroups();
+  };
+  toggle.onclick = (e) => { e.stopPropagation(); setMenu(!nav.classList.contains("open")); };
 
   // Move a page's opening eyebrow, h1 and lead (or its whole .hero) into the tinted header band.
   function liftHeading(el) {
@@ -343,6 +403,7 @@
     setMenu(false);
     document.title = page.id ? `${page.title} — Daybreak` : "Daybreak — for anyone far from home this winter";
     document.querySelectorAll("#site-nav a").forEach((a) => a.setAttribute("aria-current", a.dataset.id === page.id ? "page" : "false"));
+    groups.forEach((g) => g.classList.toggle("current", !!g.querySelector(`a[data-id="${page.id}"]`)));
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);

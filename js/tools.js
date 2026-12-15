@@ -285,42 +285,57 @@
           <div class="sub">until ${esc(city.name)} gets ${hours}+ hours of daylight on <strong>${fmtDate(reach.date, { weekday: "long", month: "long", day: "numeric" })}</strong>. Today: ${fmtDur(todayLight)}.</div></div>`;
 
       out.innerHTML = `
-        <div class="card">
-          <h3>${city.lat >= 0 ? "Winter solstice" : "Your shortest day (June solstice)"}</h3>
-          ${next ? `<p class="muted small" style="margin:0">${new Date(next).toLocaleString([], { timeZone: city.tz, weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })} in ${esc(city.name)}. After this, every day gets a little longer.</p>
-            <div class="countdown" data-role="ticker"></div>` : `<p>No upcoming solstice in our calendar.</p>`}
+        <div class="grid two bright-cards">
+          <div class="card sun-card">
+            <span class="card-sticker" aria-hidden="true">☀️</span>
+            <p class="script-label">${city.lat >= 0 ? "the shortest day" : "your shortest day"}</p>
+            <h3>${city.lat >= 0 ? "Winter solstice" : "June solstice"}</h3>
+            ${next ? `<p class="muted small" style="margin:0">${new Date(next).toLocaleString([], { timeZone: city.tz, weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })} in ${esc(city.name)}. After this, every day gets a little longer.</p>
+              <div class="countdown" data-role="ticker"></div>` : `<p>No upcoming solstice in our calendar.</p>`}
+          </div>
+          <div class="card goal-card">
+            <span class="card-sticker" aria-hidden="true">🎯</span>
+            <p class="script-label">your daylight goal</p>
+            <div class="row" style="align-items:center">
+              <h3 style="margin:0">Countdown to</h3>
+              <select data-role="hours" aria-label="Daylight goal">${opts}</select>
+            </div>
+            <div style="margin-top:12px">${reachText}</div>
+          </div>
         </div>
         ${gained}
-        <div class="card" style="margin-top:14px">
-          <div class="row" style="justify-content:space-between;align-items:center">
-            <h3 style="margin:0">Countdown to</h3>
-            <select data-role="hours" aria-label="Daylight goal">${opts}</select>
-          </div>
-          <div style="margin-top:12px">${reachText}</div>
-        </div>
         <p class="muted small">Small wins count. Even a few extra minutes of light each day add up to over an hour within a month or two of the solstice.</p>
 
-        <h2>Things to look forward to</h2>
-        <p class="muted">Add the days you're counting down to: a trip home, a visit, a holiday, the first day of spring. Saved in this browser.</p>
-        <div class="grid wide events-wrap" style="align-items:start">
-          <div>
-            <div data-role="next-event"></div>
-            <ul class="event-list" data-role="events"></ul>
-          </div>
-          <form class="card" data-role="event-form">
-            <h3>Add something</h3>
-            <label class="field">What is it? <input type="text" name="name" maxlength="50" required placeholder="Flight home"></label>
-            <div class="row">
-              <label class="field" style="flex:1">Date <input type="date" name="date" required></label>
-              <label class="field">Icon <select name="icon" aria-label="Icon">${EVENT_ICONS.map((i) => `<option>${i}</option>`).join("")}</select></label>
+        <section class="bleed forest" aria-labelledby="fwd-title">
+          <div class="fresh-grid">
+            <div class="fresh-side">
+              <h2 class="display-lav" id="fwd-title">What's <span class="script">coming</span> up</h2>
+              <p>Add the days you're counting down to: a trip home, a visit, a holiday, the first day of spring. They're saved in this browser.</p>
+              <button type="button" class="btn lavender" data-role="jump">+ Add something</button>
+              <div data-role="next-event"></div>
+              <ul class="event-list" data-role="events"></ul>
             </div>
-            <div class="chips">${EVENT_IDEAS.map(([i, n]) => `<button type="button" class="chip" data-icon="${i}" data-name="${esc(n)}">${i} ${esc(n)}</button>`).join("")}</div>
-            <button class="btn" style="margin-top:12px">Add to countdown</button>
-          </form>
-        </div>
+            <div class="fresh-cal">
+              <div class="cal" data-role="cal"></div>
+              <form class="card add-card" data-role="event-form">
+                <h3>Add something to look forward to</h3>
+                <label class="field">What is it? <input type="text" name="name" maxlength="50" required placeholder="Flight home"></label>
+                <div class="row">
+                  <label class="field" style="flex:1">Date <input type="date" name="date" required></label>
+                  <label class="field">Icon <select name="icon" aria-label="Icon">${EVENT_ICONS.map((i) => `<option>${i}</option>`).join("")}</select></label>
+                </div>
+                <div class="chips">${EVENT_IDEAS.map(([i, n]) => `<button type="button" class="chip" data-icon="${i}" data-name="${esc(n)}">${i} ${esc(n)}</button>`).join("")}</div>
+                <button class="btn" style="margin-top:14px">Add to countdown</button>
+              </form>
+            </div>
+          </div>
+        </section>`;
 
-        <h2>Calendar</h2>
-        <div class="card cal" data-role="cal"></div>`;
+      $("[data-role=jump]", out).onclick = () => {
+        const f = $("[data-role=event-form]", out);
+        f.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+        f.name.focus({ preventScroll: true });
+      };
 
       $("[data-role=hours]", out).onchange = (e) => { store.set("targetHours", Number(e.target.value)); draw(); };
 
@@ -354,10 +369,11 @@
         const box = $("[data-role=next-event]", out);
         if (nextEv) {
           const at = zoned(parse(nextEv.date), 0, 0, city.tz);
-          box.innerHTML = `<div class="card next-event"><span class="eyebrow">Next up</span>
-            <h3>${esc(nextEv.icon)} ${esc(nextEv.name)}</h3>
-            <p class="muted small" style="margin:0">${fmtDate(parse(nextEv.date), { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
-            <div class="countdown" data-role="ev-ticker"></div></div>`;
+          box.innerHTML = `<div class="polaroid next-event">
+            <div class="polaroid-photo"><span class="tape" aria-hidden="true"></span><span class="polaroid-icon" aria-hidden="true">${esc(nextEv.icon)}</span><span class="polaroid-tag">Next up</span></div>
+            <h3>${esc(nextEv.name)}</h3>
+            <p class="small polaroid-date">${fmtDate(parse(nextEv.date), { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
+            <div class="countdown mini" data-role="ev-ticker"></div></div>`;
           const t = $("[data-role=ev-ticker]", box);
           const tick = () => {
             const left = Math.max(0, at - Date.now());
@@ -367,13 +383,13 @@
           };
           tick(); evTimer = setInterval(tick, 1000);
         } else {
-          box.innerHTML = `<div class="note-empty">Nothing on the countdown yet. What are you looking forward to?</div>`;
+          box.innerHTML = `<div class="note-empty">Nothing on the countdown yet.<br>What are you looking forward to?</div>`;
         }
         $("[data-role=events]", out).innerHTML = [...upcoming.slice(1), ...past].map((e) => {
           const n = daysBetween(today, parse(e.date));
           const when = n === 0 ? "today" : n > 0 ? `in ${n} day${n === 1 ? "" : "s"}` : `${-n} day${n === -1 ? "" : "s"} ago`;
-          return `<li class="card ${n < 0 ? "past" : ""}"><span class="ev-icon">${esc(e.icon)}</span>
-            <span class="ev-text"><strong>${esc(e.name)}</strong><span class="muted small">${fmtDate(parse(e.date), { weekday: "short", month: "short", day: "numeric" })} · ${when}</span></span>
+          return `<li class="${n < 0 ? "past" : ""}"><span class="ev-icon">${esc(e.icon)}</span>
+            <span class="ev-text"><strong>${esc(e.name)}</strong><span class="small">${fmtDate(parse(e.date), { weekday: "short", month: "short", day: "numeric" })} · ${when}</span></span>
             <button type="button" class="link" data-del="${esc(e.id)}" aria-label="Remove ${esc(e.name)}">Remove</button></li>`;
         }).join("");
         out.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
@@ -424,25 +440,28 @@
           const light = Sun.daylightOn(date, city.lat, city.lon);
           const f = maxL > minL ? (light - minL) / (maxL - minL) : 0.5;
           const evs = events.filter((e) => e.date === key);
-          const marks = [
-            key === turnIso ? `<span title="Days start getting longer">☀️</span>` : "",
-            key === goalIso ? `<span title="${hours}+ hours of daylight">🎯</span>` : "",
-            ...evs.map((e) => `<span title="${esc(e.name)}">${esc(e.icon)}</span>`),
-          ].join("");
+          const items = [
+            ...(key === turnIso ? [["☀️", "Days get longer!"]] : []),
+            ...(key === goalIso ? [["🎯", `${hours}h of light`]] : []),
+            ...evs.map((e) => [e.icon, e.name]),
+          ];
+          const stickers = items.slice(0, 2).map(([i]) => `<span class="sticker">${esc(i)}</span>`).join("");
+          const names = items.map(([, n]) => `<span class="cal-ev">${esc(n)}</span>`).join("");
           const cls = ["cal-cell", key === todayIso ? "today" : "", key < todayIso ? "before" : "", key === picked ? "picked" : ""].join(" ");
-          cells += `<button type="button" class="${cls}" data-date="${key}" style="--light:${f.toFixed(2)}"
-            aria-label="${fmtDate(date, { weekday: "long", month: "long", day: "numeric" })}, ${fmtDur(light)} of daylight${evs.length ? ", " + evs.map((e) => esc(e.name)).join(", ") : ""}">
-            <span class="cal-day">${d}</span><span class="cal-light">${fmtDur(light).replace(" ", "")}</span><span class="cal-marks">${marks}</span></button>`;
+          cells += `<button type="button" class="${cls}" data-date="${key}" style="--light:${f.toFixed(2)};--day:${(light / DAY).toFixed(3)}"
+            aria-label="${fmtDate(date, { weekday: "long", month: "long", day: "numeric" })}, ${fmtDur(light)} of daylight${items.length ? ", " + items.map(([, n]) => esc(n)).join(", ") : ""}">
+            <span class="cal-day">${d}</span><span class="cal-stickers" aria-hidden="true">${stickers}</span><span class="cal-evs" aria-hidden="true">${names}</span>
+            <span class="cal-sun" aria-hidden="true" title="${fmtDur(light)} of daylight"><i></i></span></button>`;
         }
         cal.innerHTML = `
           <div class="cal-head">
-            <button type="button" class="btn ghost small-btn" data-nav="-1" aria-label="Previous month">←</button>
             <h3>${title}</h3>
-            <button type="button" class="btn ghost small-btn" data-nav="1" aria-label="Next month">→</button>
             <button type="button" class="link" data-nav="0">Today</button>
+            <button type="button" class="cal-arrow" data-nav="-1" aria-label="Previous month">←</button>
+            <button type="button" class="cal-arrow" data-nav="1" aria-label="Next month">→</button>
           </div>
           <div class="cal-grid">${dows.map((d) => `<div class="cal-dow">${d}</div>`).join("")}${cells}</div>
-          <div class="legend"><span><i class="lg-short"></i>Shorter days</span><span><i class="lg-long"></i>Longer days</span>
+          <div class="legend"><span><i class="lg-sunbar"></i>Bar = hours of daylight</span>
             <span>☀️ Days start getting longer</span>${goalIso ? `<span>🎯 ${hours}+ hours of light</span>` : ""}<span>Tap a day to add something</span></div>
           <p class="cal-detail small" data-role="detail"></p>`;
         cal.querySelectorAll("[data-nav]").forEach((b) => (b.onclick = () => {

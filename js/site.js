@@ -377,7 +377,8 @@
   toggle.onclick = (e) => { e.stopPropagation(); setMenu(!nav.classList.contains("open")); };
 
   // Move a page's opening eyebrow, h1 and lead (or its whole .hero) into the tinted header band.
-  function liftHeading(el) {
+  const STICKER_NOTES = { daylight: "chase the sun", countdown: "almost there!", outside: "fresh air", call: "ring ring", food: "tastes like home", community: "find your people", support: "you matter" };
+  function liftHeading(el, page) {
     const hero = el.querySelector(".hero");
     if (hero) { head.appendChild(hero); return; }
     const scope = el.querySelector(".page") || el;
@@ -387,6 +388,13 @@
     if (prev && prev.classList.contains("eyebrow")) head.appendChild(prev);
     head.appendChild(h1);
     if (next && next.classList.contains("lead")) head.appendChild(next);
+    // Scrapbook stickers: a postage stamp with the page's icon and a little handwritten note
+    const deco = document.createElement("div");
+    deco.className = "head-stickers";
+    deco.setAttribute("aria-hidden", "true");
+    deco.innerHTML = `<span class="stamp"><span>${page.icon}</span><small>Daybreak</small></span>
+      <span class="sticker-note">${STICKER_NOTES[page.id] || "hello!"}</span><span class="sticker-star">✺</span>`;
+    head.appendChild(deco);
   }
 
   function route() {
@@ -398,7 +406,7 @@
     el.className = "page-wrap";
     body.appendChild(el);
     page.render(el);
-    liftHeading(el);
+    liftHeading(el, page);
     head.parentElement.classList.toggle("is-home", !page.id);
     setMenu(false);
     document.title = page.id ? `${page.title} — Daybreak` : "Daybreak — for anyone far from home this winter";

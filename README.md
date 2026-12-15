@@ -11,7 +11,7 @@ The top menu groups the pages into dropdowns (Daylight, Stay connected). Pages:
 - **Go outside**: the best time for a walk in daylight, fitted around your busy hours, and a daylight planner with sliders for when and how long each outdoor activity is, against a daily goal.
 - **Call home**: compare your time with family so you know when to call.
 - **Food & home**: a family cookbook: flip through your recipes as an open book with ribbon bookmarks, and write new ones on a blank lined page.
-- **Music & photos**: paste a Spotify or Apple Music link (playlist, album, song or podcast) to get a player, and keep a polaroid wall of favorite photos with captions. Photos are resized and stored on your device in IndexedDB, never uploaded.
+- **Music & photos**: paste a Spotify link (playlist, album, song or podcast) to get a player, and keep a polaroid wall of favorite photos with captions. Photos are resized and stored on your device in IndexedDB, never uploaded.
 - **Community**: search links for winter activities nearby and for people from your home country or culture.
 - **Support**: when to talk to a doctor or counselor, plus crisis lines such as 988.
 

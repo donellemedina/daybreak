@@ -5,7 +5,7 @@ stay close to family back home, and find community nearby.
 
 The top menu groups the pages into dropdowns (Daylight, Stay connected). Pages:
 
-- **Opening slide** (`#/`): a presentation slide in the site's style: the problem, how I found it and what "fixed" looks like, with two cards. **The solution** opens the live site (`#/home`); **Takeaways** (`#/takeaways`) covers what I learned and what was hardest. The presenter name, course and all slide text live at the top of the slides section in `js/site.js` (`PRESENTER`, `COURSE`, `renderOpening`, `renderTakeaways`).
+- **Opening slide** (`#/`): a presentation slide in the site's style: the problem, how I found it and what "fixed" looks like, with two cards. **The solution** opens the live site (`#/home`); **Takeaways** (`#/takeaways`) is one text box on what I learned. The presenter name, course and all slide text live at the top of the slides section in `js/site.js` (`PRESENTER`, `COURSE`, `renderOpening`, `renderTakeaways`).
 - **Home** (`#/home`): the current time and live weather in the city you're from, and private notes about the things you miss.
 - **Daylight**: today's sunrise, sunset and total daylight where you live, and whether days are getting longer, with the week ahead in a drop-down.
 - **Brighter days**: your own countdowns to events you're looking forward to on a full-width green calendar with handwritten event names, icon stickers and a daylight bar on each day, then countdowns to the solstice and to the day daylight reaches a goal number of hours.

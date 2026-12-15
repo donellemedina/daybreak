@@ -509,7 +509,7 @@ button.link:hover { color: var(--melon); }
 .combo-empty { padding: 12px; font-size: 14px; color: var(--muted); }
 
 /* ---------- Community finder ---------- */
-.finder-form { display: flex; align-items: flex-end; gap: 18px; background: var(--lavender-soft); border: none; padding: 22px 26px; }
+.finder-form { display: flex; align-items: flex-end; gap: 18px; background: var(--lavender-soft); border: none; padding: 22px 26px; position: relative; z-index: 5; }
 .finder-form .connect-icon { margin: 0 0 2px; }
 .finder-form .field { flex: 1; margin-top: 0; }
 .finder-form input { background: #fff; }

@@ -920,13 +920,75 @@
     onLeave(() => clearInterval(timer));
   }
 
+  // Searchable city field, styled and driven like the time zone picker on Call home.
+  // Suggestions come from CITIES, but any town can be typed and searched.
+  function cityCombo(combo, onPick) {
+    const fold = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const input = $("[role=combobox]", combo), list = $("[role=listbox]", combo);
+    const ENTRIES = CITIES.map((c) => ({ label: `${c.name}, ${c.country}`, name: c.name, sub: c.country, tz: c.tz, key: fold(`${c.name} ${c.country}`) }));
+    let shown = [], active = -1, chosen = input.value;
+    const search = (all) => {
+      const typed = input.value.trim();
+      const words = all ? [] : fold(typed).split(/[\s,]+/).filter(Boolean);
+      const q = words.join(" ");
+      let hits = words.length ? ENTRIES.filter((e) => words.every((w) => e.key.includes(w))) : ENTRIES.slice();
+      hits = hits.map((e, i) => ({ e, i, r: fold(e.label).startsWith(q) ? 0 : 1 })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.e);
+      // Anything typed that isn't an exact suggestion can be searched as written.
+      if (!all && typed && !hits.some((e) => fold(e.label) === fold(typed) || fold(e.name) === fold(typed))) hits.push({ label: typed, sub: "", custom: true });
+      shown = hits.slice(0, 60);
+      active = shown.length ? Math.max(0, all ? shown.findIndex((e) => fold(e.label) === fold(chosen) || fold(e.name) === fold(chosen)) : 0) : -1;
+      const now = Date.now();
+      list.innerHTML = shown.map((e, i) => `
+        <li role="option" id="${list.id}-${i}" data-i="${i}" aria-selected="${i === active}">
+          <span class="combo-main">${e.custom ? `Search “${esc(e.label)}”` : `${esc(e.name)} <small>${esc(e.sub)}</small>`}</span>
+          <span class="combo-meta">${e.custom ? "any town works" : fmtTime(now, e.tz)}</span></li>`).join("");
+      input.setAttribute("aria-activedescendant", active >= 0 ? `${list.id}-${active}` : "");
+    };
+    const open = () => { list.hidden = false; input.setAttribute("aria-expanded", "true"); combo.classList.add("open"); };
+    const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); combo.classList.remove("open"); input.removeAttribute("aria-activedescendant"); };
+    const move = (k) => {
+      if (!shown.length) return;
+      active = (active + k + shown.length) % shown.length;
+      list.querySelectorAll("[role=option]").forEach((o, i) => o.setAttribute("aria-selected", i === active));
+      const li = $(`#${list.id}-${active}`, list);
+      input.setAttribute("aria-activedescendant", li.id);
+      li.scrollIntoView({ block: "nearest" });
+    };
+    const pick = (i) => {
+      const e = shown[i];
+      if (!e) return;
+      chosen = input.value = e.label;
+      close(); onPick();
+    };
+    const reopen = () => { input.select(); search(true); open(); const a = $(`#${list.id}-${active}`, list); if (a) a.scrollIntoView({ block: "nearest" }); };
+    input.onfocus = reopen;
+    input.onclick = () => { if (list.hidden) reopen(); };
+    input.oninput = () => { search(); open(); };
+    input.onkeydown = (ev) => {
+      if (ev.key === "ArrowDown") { ev.preventDefault(); if (list.hidden) reopen(); else move(1); }
+      else if (ev.key === "ArrowUp") { ev.preventDefault(); move(-1); }
+      else if (ev.key === "Enter" && !list.hidden && active >= 0) { ev.preventDefault(); pick(active); }
+      else if (ev.key === "Escape" && !list.hidden) { ev.preventDefault(); input.value = chosen; close(); }
+    };
+    list.onmousedown = (ev) => ev.preventDefault(); // keep focus in the input
+    list.onclick = (ev) => { const li = ev.target.closest("[role=option]"); if (li) pick(Number(li.dataset.i)); };
+    // Typed text is kept on blur (any town is fine); the Find button searches it.
+    input.onblur = () => { if (!input.value.trim()) input.value = chosen; close(); };
+  }
+
   function renderCommunity(el) {
     const prefs = store.get("community", { city: getCity().name });
     el.innerHTML = `<div class="page"><p class="eyebrow">Local winter community finder</p><h1>You don't have to hibernate alone.</h1>
       <p class="lead">Winter is when isolation creeps in, and also when lots of places make an effort to bring people together. Find new people and new things to do near you.</p>
       <form class="card finder-form" data-role="form">
         <span class="connect-icon">${icon("map-pin")}</span>
-        <label class="field">Where you live now <input type="text" name="city" value="${esc(prefs.city)}" maxlength="60" required></label>
+        <div class="field"><label for="city-search">Where you live now</label>
+          <div class="combo" data-role="combo">
+            <input type="text" id="city-search" name="city" role="combobox" aria-expanded="false" aria-controls="city-list" aria-autocomplete="list"
+              autocomplete="off" spellcheck="false" maxlength="60" required placeholder="Search a city or town" value="${esc(prefs.city)}">
+            ${icon("chevron-down", "combo-caret")}
+            <ul class="combo-list" id="city-list" role="listbox" aria-label="Cities" hidden></ul>
+          </div></div>
         <button class="btn">Find</button>
       </form>
       <div data-role="out"></div></div>`;
@@ -1015,11 +1077,12 @@
       setStatus(`Community ideas for ${city}`);
     };
     const form = $("[data-role=form]", el);
-    form.onsubmit = (e) => {
-      e.preventDefault();
+    const find = () => {
       prefs.city = form.city.value.trim();
       store.set("community", prefs); draw();
     };
+    form.onsubmit = (e) => { e.preventDefault(); find(); };
+    cityCombo($("[data-role=combo]", form), find);
     draw();
   }
 
